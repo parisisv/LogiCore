@@ -1,0 +1,16 @@
+# Compiled Java output
+bin/
+out/
+*.class
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.local.properties
+
+# Temporary and operating system files
+*.log
+*.tmp
+Thumbs.db
+.DS_Store
