@@ -111,10 +111,10 @@ The following paths are relative to the repository root.
 
 | Document | Purpose |
 | --- | --- |
-| [MVP requirements and user stories](LogiCore__Business_Process_Analysis_and_MVP_Requirements_v2.md) | Approved business workflows, rules, priorities and acceptance criteria |
-| [Increment 1 guide](LogiCore_Increment_1.md) | Class responsibilities, registration workflow and demonstration scenarios |
-| [ER diagram and database design](LogiCore_ERD.md) | Target entities, relationships and database write protocols |
-| [MySQL schema](LogiCore_Schema.sql) | Target relational schema, constraints and views |
+| [MVP requirements and user stories](docs/requirements/LogiCore__Business_Process_Analysis_and_MVP_Requirements_v2.md) | Approved business workflows, rules, priorities and acceptance criteria |
+| [Increment 1 guide](docs/increments/LogiCore_Increment_1.md) | Class responsibilities, registration workflow and demonstration scenarios |
+| [ER diagram and database design](docs/architecture/LogiCore_ERD.md) | Target entities, relationships and database write protocols |
+| [MySQL schema](database/LogiCore_Schema.sql) | Target relational schema, constraints and views |
 | [Shared agent instructions](AGENTS.md) | Scope boundaries, course conventions, verification and team language policy |
 
 Consult the requirements for intended behavior and the source code for implemented behavior. Database design files describe the target system and are not needed to run Increment 1. Review schema scripts before executing them against any database.
@@ -128,4 +128,4 @@ Consult the requirements for intended behavior and the source code for implement
 
 ## Dependency Management
 
-The `JAVA PROJECTS` view allows you to manage your dependencies. More details can be found [here](https://github.com/microsoft/vscode-java-dependency#manage-dependencies).
+The `JAVA PROJECTS` view in VS Code (bottom left corner) allows you to manage your dependencies. More details can be found [here](https://github.com/microsoft/vscode-java-dependency#manage-dependencies).
