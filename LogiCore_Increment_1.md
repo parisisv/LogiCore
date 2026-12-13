@@ -10,7 +10,7 @@ The console uses a seeded Office employee and previously confirmed inbound stock
 
 | File or files | Responsibility |
 |---|---|
-| `src/logicore/app/Main.java` | Seeds demo data, reads console input, calls the registration service, and prints results and counters. |
+| `src/app/Main.java` | Seeds demo data, reads console input, calls the registration service, and prints results and counters. |
 | `OrderRegistrationService.java` | Checks permission, reference uniqueness, recipient and address ownership, and SKU eligibility. Creates the request and order and records their audit entries. Its nested `RegistrationResult` returns the order and available cartons by SKU as observed at registration. |
 | `ClientRequest.java`, `RequestLine.java` | Preserve the client reference, order date, registration timestamp, recipient, delivery address text, and original SKU quantities. |
 | `OperationalOrder.java`, `OrderLine.java`, `OrderStatus.java` | Represent the warehouse work created from the request. Each order line links to its original request line and carries the full requested quantity in this increment. |
