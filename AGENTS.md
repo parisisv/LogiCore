@@ -12,10 +12,11 @@
 
 - LogiCore is a Java desktop capstone for a multi-client warehouse. Explain the business action and its observable outcome before proposing classes.
 - During planning, make no edits. Identify the story, selected acceptance criteria, affected code, exclusions and verification cases. During implementation, change only the requested slice. A story reference alone does not authorize dependent stories.
-- Read the relevant sections of `LogiCore__Business_Process_Analysis_and_MVP_Requirements_v2.md` for approved behavior. Read `src/` for current behavior. Use `LogiCore_Increment_1.md` for historical demo scenarios. Its old package paths are obsolete.
-- Consult `LogiCore_ERD.md` and `LogiCore_Schema.sql` for data contracts when relevant. They describe the target MySQL design. Check whether persistence actually exists before relying on it.
+- Read the relevant sections of `docs/requirements/LogiCore__Business_Process_Analysis_and_MVP_Requirements_v2.md` for approved behavior. Read `src/` for current behavior. Use `docs/increments/LogiCore_Increment_1.md` for historical demo scenarios. Its old package paths are obsolete.
+- Consult `docs/architecture/LogiCore_ERD.md` and `database/LogiCore_Schema.sql` for data contracts when relevant. They describe the target MySQL design. Check whether persistence actually exists before relying on it.
 - Identify conflicting rules with file names and story IDs. Ask for a decision if the conflict changes behavior. Label proposals and deferred criteria explicitly. Do not silently revise requirements to fit code.
-- Read the active increment plan when one exists. Distinguish the full MVP, the current increment and the immediate task. Do not treat a recommended plan as an approved team decision.
+- Consult the [development roadmap](docs/roadmap.md) before planning or implementing a feature. Identify the work package, delivery target, prerequisites and responsible sub-team. Read the active increment plan when one exists. Distinguish the full MVP, current increment and immediate task.
+- Check the [decision log](docs/decisions.md) for relevant decisions. Follow `ACCEPTED` entries within their scope and flag `OPEN` decisions that affect the task. Cite the applicable decision and story IDs when reporting a conflict. Treat roadmap proposals as planning guidance until the team accepts them.
 
 ## Keep the design explainable
 
@@ -50,6 +51,11 @@
 - Keep generated output such as .class files, bin/ and out/, credentials and personal IDE metadata out of Git. Preserve intentionally shared, portable settings such as the existing .vscode/settings.json. Do not remove tracked configuration without checking its purpose.
 - Review the diff before reporting completion. Keep changes focused and explain one important design choice in language a Java student can defend.
 
+## Testing & Exception Handling
+
+* **Testing Scope:** Automated unit testing (e.g., JUnit) and test suites are **outside the scope** of the capstone project. Do not generate test classes, mock setups, or testing dependencies unless explicitly requested.
+* **Pragmatic Exception Handling:** Keep error handling lightweight and proportional to the codebase. Use `try-catch` (and `try-with-resources` for I/O or JDBC) only where checked exceptions require it or where critical user/file/database failures must be prevented from crashing the application. Avoid defensive over-engineering, custom exception hierarchies, or exhaustive edge-case validation that inflates code size and obscures core OOP logic.
+
 ## Verify the change
 
 From the repository root in PowerShell, with a JDK on PATH, use a fresh output directory or the following local output path. Stop if compilation fails.
@@ -60,7 +66,7 @@ javac -d out $sources
 if ($LASTEXITCODE -eq 0) { java -cp out app.Main }
 ```
 
-- Keep compiled output out of source control. For registration changes run the five cases in `LogiCore_Increment_1.md` in one fresh session. Expected request/order/audit counts are 1/1/2, 1/1/2, 2/2/4, 2/2/4 and 3/3/6.
+- Keep compiled output out of source control. For registration changes run the five cases in `docs/increments/LogiCore_Increment_1.md` in one fresh session. Expected request/order/audit counts are 1/1/2, 1/1/2, 2/2/4, 2/2/4 and 3/3/6.
 - For new behavior verify success, rejection and unchanged state after failure. Where relevant, verify repeat attempts and client isolation. A sequential console demo cannot establish multi-user transaction safety.
 - Select relevant edge cases, including empty input, invalid quantities, duplicates, unauthorized actors, shortage and repeat operations. For persistence changes also check rollback and database integrity. Run checks only when authorized by the current task. If the user requests instructions or a draft only, provide verification instructions and clearly state what was not executed.
 - Report changed files, acceptance criteria covered, commands actually run, observed results and unverified cases. Explain one important design choice in language a Java student can defend. Do not mark an entire story complete for a partial implementation.
