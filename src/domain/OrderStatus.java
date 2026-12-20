@@ -1,5 +1,6 @@
 package domain;
 
 public enum OrderStatus {
-    REGISTERED
+    REGISTERED,
+    IN_PREPARATION
 }

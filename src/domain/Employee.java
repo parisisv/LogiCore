@@ -18,4 +18,15 @@ public final class Employee {
     public boolean canRegisterOrders() {
         return active && role == EmployeeRole.OFFICE;
     }
+
+    public boolean canViewOrders() {
+        return active && (role == EmployeeRole.OFFICE
+                || role == EmployeeRole.WAREHOUSE
+                || role == EmployeeRole.MANAGER);
+    }
+
+    public boolean canViewWarehouseWorklist() {
+        return active && (role == EmployeeRole.WAREHOUSE
+                || role == EmployeeRole.MANAGER);
+    }
 }

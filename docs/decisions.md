@@ -3,7 +3,7 @@
 **Revision 2 · 13 December 2026**  
 Companion to the [development roadmap](roadmap.md). This register distinguishes explicit decisions, planning recommendations and unresolved questions. The recording date is not a claim that every rule was approved on that day.
 
-**First decisions to settle** — agree how demo identifiers map to SQL keys (O01), how references compare (O02), how the database is provisioned (O03), and the real availability and hand-in date (O06). Start independent domain analysis, database inspection and Swing layout work while those answers are pending.
+**Remaining capacity decision** — confirm the real availability and hand-in date (O06). Start implementation work using the resolved identifier, reference, database setup and refresh decisions below.
 
 ## How to read an entry
 
@@ -46,6 +46,15 @@ For a conflict, identify whether it concerns academic deliverables, business int
 | A10 | Only human decision makers can approve, reject or supersede an entry. TEAM. | Agents can propose changes, identify conflicts and record explicit approvals. A generated plan or implementation alone cannot authorize a scope change. |
 | A11 | **US-28 is required in the Minimum viable submission (I1–I6).** TEAM, 13 December 2026. | A short request must retain its outstanding demand through later fulfilment. Demonstrate one authorized split, the original ID and one linked backorder, independent shipments and delivery, and zero remaining demand for the fulfilled example. This replaces the earlier placement in I8. See B09 and P01. |
 | A12 | **Organize responsibilities by three sub-teams** — Java domain model programmers, SQL specialists and GUI developers. TEAM, 13 December 2026. Supersedes A06. | Use Java, SQL and GUI as ownership labels across tasks and reviews. Each sub-team reports available capacity. Count shared effort once. See P02 and O06. |
+
+## ACCEPTED · Resolved implementation decisions
+
+| ID | Decision and source | Operational reason and implementation consequence |
+|---|---|---|
+| O01 | Use MySQL-generated database keys for identity and foreign keys. Keep friendly I1 labels in the UI, with an explicit mapping for sample records. Suggested resolution accepted 20 December 2026. | Do not infer database identity by stripping letters or using list size. If stable external codes are required, add and agree schema columns before implementing that behavior. F1; R1/R3. |
+| O02 | Use documented trimming and MySQL `utf8mb4_0900_ai_ci` comparison semantics for the shared client-reference path. Suggested resolution accepted 20 December 2026. | Apply the same comparison for Java lookups and database uniqueness checks. `REF-001` and `ref-001` denote the same reference for the same client. If exact distinctions are later required, align the schema and lookup rules before implementation. F1/R3. |
+| O03 | Use a disposable demo MySQL schema, an agreed JDBC driver and runtime classpath, and a repeatable sample-data procedure. Suggested resolution accepted 20 December 2026. | Keep secrets and personal connection settings outside Git. Document initial Admin setup together with its audit event. F2/F5; O03 is now the setup method rather than an unresolved database choice. |
+| O09 | Use explicit refresh for the multi-user demonstration. Suggested resolution accepted 20 December 2026. | Refresh affected views after committed actions and when opening or refreshing a worklist. Demonstrate visibility between two sessions; do not add polling unless automatic refresh is separately approved. F6/W3. |
 
 ## ACCEPTED · Business and data rules
 
@@ -91,15 +100,11 @@ The suggested lead sub-team or coordinator gathers information and recommends an
 
 | ID | Question and evidence | Suggested resolution | Lead and latest useful point |
 |---|---|---|---|
-| O01 | How should I1 string IDs such as `C01`, `E01` and `O-0001` relate to numeric MySQL keys? The console derives order IDs from list size. The DDL uses generated primary keys. | Use database keys for identity and foreign keys. Keep friendly labels in the UI, with an explicit mapping for sample records. If stable external codes are required, agree schema columns first. Do not infer identity by stripping letters. | Java and SQL at F1, before R1/R3 bindings. |
-| O02 | Should `REF-001` and `ref-001` be equal for the same client? Java currently uses trimmed, case-sensitive equality. The DDL's `utf8mb4_0900_ai_ci` is case- and accent-insensitive. | Prefer documented trimming and the existing MySQL uniqueness semantics for the shared path. Use the same database comparison for lookups and duplicate handling. If exact distinctions are needed, align schema and lookup rules first. | Java and SQL before R3. Record an example and its expected outcome. |
-| O03 | Which MySQL instance, JDBC driver, account provisioning procedure and local credential configuration will the team use? I1 assumes a seeded actor and the DDL alone creates no accounts. | Use a disposable demo schema, agree driver and runtime classpath, keep secrets outside Git, and document initial Admin setup with its audit event. Provide a repeatable sample-data procedure. | SQL with Java before F5. Record setup instructions, never passwords. |
 | O04 | Which local time zone defines the centre's working date, including daylight-saving changes? | Configure one centre zone, keep UTC event times and save the offset at actual departure. Use Europe/Athens only if confirmed for the centre. | SQL before D1. Java uses the same policy for reporting periods. |
 | O05 | How should a Warehouse employee distinguish an in-progress portion with nothing picked from one requiring return? The schema records returns and readiness, without a separate partial-pick ledger. | Require an explicit Warehouse clearance for started work, recording either no goods picked or actual return with details. Require actual return for ready work. Make the evidence auditable and invalidate it after re-picking. Agree the representation before coding. | Java and Warehouse workflow reviewer before X3. |
 | O06 | What capacity, holiday availability and review slots can each sub-team confirm? Is the provisional hand-in date of 21 January 2027 still valid? | Sum net available hours across Java, SQL and GUI without double-counting shared work. Recalculate after I2 and flag any risk to the complete two-trip example in I6. | Sub-team coordinators at the first planning meeting, then weekly. |
 | O07 | Does the instructor require additional Must criteria, full Admin screens or printable billing reports in the minimum demonstration? | Share the remaining gaps in the [story map](roadmap.md#story-map). Retain US-28 in Minimum under A11. Record any added requirements, dependency changes and capacity implications. | Team and supervisor at the next available review. |
 | O08 | Is a formal optimization method required if the team selects US-30? | Agree a maximum example size and permitted approach. Keep the 80 versus 160 carton-metre example. Leave E3–E4 outside the main dependency chain. | Java and supervisor only if the extension is selected. |
-| O09 | Are fresh results on explicit refresh sufficient for the multi-user demonstration? V2 requires other users to see updated status. | Refresh affected views after committed actions and on opening or refreshing a worklist. Demonstrate visibility between two sessions. Confirm whether automatic refresh is necessary before adding polling. | GUI with Java before W3. |
 | O10 | Do all tracked agent and project documents reflect the current repository paths and minimal verification policy? The reviewed working tree contains a local change to AGENTS.md. | Review that diff before publishing it. Reconcile root README and agent links with `docs/requirements/`, `docs/increments/`, `docs/architecture/`, `database/`, `docs/roadmap.md` and `docs/decisions.md`. Verify I1 references to `src/app/Main.java` and `app.Main`. | Documentation owner before onboarding another contributor. No functional dependency. |
 
 ## SUPERSEDED · Retained history

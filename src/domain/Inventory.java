@@ -21,8 +21,8 @@ public final class Inventory {
     }
 
     public int available(Client client, Sku sku) {
-        // Registration is the only order operation in this increment, so commitment is
-        // zero.
+        // I1/F1 keep commitments outside this in-memory rehearsal.
+        // F4 will derive and lock committed cartons from active work.
         return onHand(client, sku);
     }
 }

@@ -4,12 +4,14 @@ import domain.Address;
 import domain.AuditLog;
 import domain.Client;
 import domain.ClientTier;
+import domain.ClientRequest;
 import domain.Employee;
 import domain.EmployeeRole;
 import domain.Inventory;
 import domain.OperationalOrder;
 import domain.OrderLine;
 import domain.OrderRegistrationService;
+import domain.OrderStatus;
 import domain.Recipient;
 import domain.RequestLine;
 import domain.Sku;
@@ -51,48 +53,55 @@ public final class Main {
         OrderRegistrationService registration = new OrderRegistrationService(inventory, auditLog);
 
         try (Scanner input = new Scanner(System.in)) {
-            runConsole(input, office, registration, auditLog,
+            runConsole(input, office, warehouse, inventory, registration, auditLog,
                     List.of(alpha, beta), List.of(north, south), List.of(northDock, southDock),
                     List.of(keyboard, mouse));
         }
     }
 
     private static void runConsole(
-            Scanner input, Employee office, OrderRegistrationService registration, AuditLog auditLog,
+            Scanner input, Employee office, Employee warehouse, Inventory inventory,
+            OrderRegistrationService registration, AuditLog auditLog,
             List<Client> clients, List<Recipient> recipients, List<Address> addresses, List<Sku> skus) {
-        System.out.println("LogiCore | Increment 1");
+        System.out.println("LogiCore | Increment 1 / F1 trace");
         System.out.println("Clients: C01 Alpha, C02 Beta");
         System.out.println("Recipients: R01 North (C01), R02 South (C02)");
         System.out.println("Addresses: A01 North Dock (R01), A02 South Dock (R02)");
         System.out.println("SKUs: KB-01 Keyboard, MS-01 Mouse");
 
         while (true) {
-            System.out.print("\nClient reference (blank to exit): ");
+            System.out.print("\nAction (1 register, 2 lookup, 3 worklist, blank to exit): ");
             if (!input.hasNextLine()) {
                 return;
             }
 
-            String reference = input.nextLine().strip();
-            if (reference.isEmpty()) {
+            String action = input.nextLine().strip();
+            if (action.isEmpty()) {
                 return;
             }
 
             try {
-                Client client = select(input, "Client ID: ", clients, Client::getId);
-                Recipient recipient = select(input, "Recipient ID: ", recipients, Recipient::getId);
-                Address address = select(input, "Address ID: ", addresses, Address::getId);
-                LocalDate orderDate = LocalDate.parse(readLine(input, "Order date (YYYY-MM-DD): "));
-                List<RequestLine> lines = readLines(input, skus);
-
-                OrderRegistrationService.RegistrationResult result = registration.register(
-                        office, client, reference, recipient, address, orderDate, lines);
-                printRegistration(result);
+                if ("1".equals(action)) {
+                    registerOneOrder(input, office, registration, clients, recipients, addresses, skus);
+                } else if ("2".equals(action)) {
+                    String orderId = readLine(input, "Order ID: ");
+                    OperationalOrder order = registration.findOrderById(office, orderId);
+                    if (order == null) {
+                        System.out.println("No order found for " + orderId + ".");
+                    } else {
+                        printOrderTrace(inventory, order);
+                    }
+                } else if ("3".equals(action)) {
+                    printWarehouseWorklist(inventory, registration, warehouse);
+                } else {
+                    System.out.println("Choose 1, 2, 3 or blank to exit.");
+                }
             } catch (DateTimeParseException exception) {
                 System.out.println("Registration rejected. Enter the date as YYYY-MM-DD.");
             } catch (NumberFormatException exception) {
                 System.out.println("Registration rejected. Enter the carton quantity as a whole number.");
             } catch (IllegalArgumentException exception) {
-                System.out.println("Registration rejected. " + exception.getMessage());
+                System.out.println("Action rejected. " + exception.getMessage());
             } catch (java.util.NoSuchElementException exception) {
                 return;
             }
@@ -100,6 +109,62 @@ public final class Main {
             System.out.printf("Requests: %d | Orders: %d | Audit entries: %d%n",
                     registration.getRequestCount(), registration.getOrderCount(),
                     auditLog.getEntries().size());
+        }
+    }
+
+    private static void registerOneOrder(
+            Scanner input, Employee office, OrderRegistrationService registration,
+            List<Client> clients, List<Recipient> recipients, List<Address> addresses, List<Sku> skus) {
+        String reference = readLine(input, "Client reference: ");
+        if (reference.isEmpty()) {
+            throw new IllegalArgumentException("Enter a client reference.");
+        }
+
+        Client client = select(input, "Client ID: ", clients, Client::getId);
+        Recipient recipient = select(input, "Recipient ID: ", recipients, Recipient::getId);
+        Address address = select(input, "Address ID: ", addresses, Address::getId);
+        LocalDate orderDate = LocalDate.parse(readLine(input, "Order date (YYYY-MM-DD): "));
+        List<RequestLine> lines = readLines(input, skus);
+
+        OrderRegistrationService.RegistrationResult result = registration.register(
+                office, client, reference, recipient, address, orderDate, lines);
+        printRegistration(result);
+    }
+
+    private static void printOrderTrace(Inventory inventory, OperationalOrder order) {
+        ClientRequest request = order.getRequest();
+        System.out.printf("%nOrder %s | Request %s | Owner %s %s | Status %s%n",
+                order.getId(), request.getClientReference(),
+                request.getClient().getId(), request.getClient().getName(), order.getStatus());
+        System.out.printf("Recipient %s | Saved delivery address: %s%n",
+                request.getRecipient().getName(), request.getSavedDeliveryAddress());
+
+        for (OrderLine line : order.getLines()) {
+            Sku sku = line.getSku();
+            int available = inventory.available(request.getClient(), sku);
+            int shortage = order.getStatus() == OrderStatus.REGISTERED
+                    ? Math.max(0, line.getCartons() - available)
+                    : 0;
+            int committed = order.getStatus() == OrderStatus.IN_PREPARATION
+                    ? line.getCartons()
+                    : 0;
+            System.out.printf("SKU %s | Zone %s | Requested/cartons %d | Available %d | Shortage %d | Committed %d%n",
+                    sku.getCode(), sku.getHomeZone(), line.getCartons(),
+                    available, shortage, committed);
+        }
+    }
+
+    private static void printWarehouseWorklist(
+            Inventory inventory, OrderRegistrationService registration, Employee warehouse) {
+        List<OperationalOrder> worklist = registration.getWarehouseWorklist(warehouse);
+        if (worklist.isEmpty()) {
+            System.out.println("No registered or in-preparation work.");
+            return;
+        }
+
+        System.out.println("\nWarehouse worklist:");
+        for (OperationalOrder order : worklist) {
+            printOrderTrace(inventory, order);
         }
     }
 

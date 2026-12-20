@@ -106,6 +106,37 @@ public final class OrderRegistrationService {
         return orders.size();
     }
 
+    public OperationalOrder findOrderById(Employee actor, String orderId) {
+        if (actor == null || !actor.canViewOrders()) {
+            throw new IllegalArgumentException("An active Office, Warehouse or Manager employee must view orders.");
+        }
+        if (orderId == null || orderId.isBlank()) {
+            throw new IllegalArgumentException("Enter an order ID.");
+        }
+
+        for (OperationalOrder order : orders) {
+            if (order.getId().equals(orderId.strip())) {
+                return order;
+            }
+        }
+        return null;
+    }
+
+    public List<OperationalOrder> getWarehouseWorklist(Employee actor) {
+        if (actor == null || !actor.canViewWarehouseWorklist()) {
+            throw new IllegalArgumentException("An active Warehouse or Manager employee must view preparation work.");
+        }
+
+        List<OperationalOrder> worklist = new ArrayList<>();
+        for (OperationalOrder order : orders) {
+            if (order.getStatus() == OrderStatus.REGISTERED
+                    || order.getStatus() == OrderStatus.IN_PREPARATION) {
+                worklist.add(order);
+            }
+        }
+        return List.copyOf(worklist);
+    }
+
     public static final class RegistrationResult {
         private final OperationalOrder order;
         private final Map<String, Integer> availableBySku;

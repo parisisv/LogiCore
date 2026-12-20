@@ -2,7 +2,7 @@
 
 LogiCore is an academic warehouse and logistics information system developed for the winter-semester capstone of the MSc in Enterprise Software Development at the University of Macedonia.
 
-**Current milestone — Increment 1, order registration, demonstrated successfully.** The current application is a Java console demonstration with data held in memory. The target system is a Java desktop application backed by a shared MySQL database.
+**Current milestone — Increment 1 is demonstrated; the F1 order trace slice is in review.** The current application is a Java console demonstration with data held in memory. The target system is a Java desktop application backed by a shared MySQL database.
 
 ## Business problem
 
@@ -30,11 +30,11 @@ The MVP backlog covers client requests and operational orders, inbound receipts,
 | Version control | Git and GitHub |
 | Build | Plain Java project compiled with `javac`; no Maven or Gradle required |
 
-Increment 1 uses the Java standard library and requires no database connection or external JAR files.
+Increment 1 uses the Java standard library and requires no database connection or external JAR files. The current F1 trace work also remains in-memory and does not establish shared persistence or preparation reservations.
 
 ## Current implementation
 
-Increment 1 implements the order registration workflow from US-01 and establishes its initial audit support.
+Increment 1 implements the order registration workflow from US-01 and establishes its initial audit support. The F1 trace slice adds an in-memory order lookup and a Registered/In Preparation console worklist.
 
 1. An active Office employee registers a request for a client.
 2. The employee selects an authorized recipient, one of that recipient's addresses and an order date, then enters SKU lines with positive whole-carton quantities.
@@ -42,11 +42,15 @@ Increment 1 implements the order registration workflow from US-01 and establishe
 4. It preserves the original request and delivery address text, creates an operational order in `REGISTERED` status and displays stock availability and shortage for each line.
 5. It records two audit entries for a successful registration, covering creation of the request and operational order. Rejected registrations create neither record.
 
+The F1 trace can also find a registered order by its I1 display ID and print its request reference, owner, recipient, saved address, SKU, zone and status. Its worklist screen read check is limited to active Warehouse or Manager employees. This is a trace/review slice, not MySQL persistence or a preparation start.
+
 Stock is calculated separately for each client and SKU using seeded inbound movements. A shortage does not prevent registration of the full request. Registration reserves zero cartons and does not reduce on-hand stock.
 
 The console uses predefined employees, clients, recipients, addresses, SKUs and stock. It does not provide login or master-data maintenance. All records disappear when the application exits, and generated order IDs restart with a fresh process.
 
 Preparation, reservations, linked backorders, operational inbound receiving, shipments, billing, reporting, GUI and database persistence remain future work. The existing employee role check and registration audit records do not constitute complete application-wide authorization or auditing.
+
+The F1 trace does not yet subtract in-preparation commitments from on-hand stock, compare database-style references, use MySQL-generated keys, authenticate accounts or write shared audit records.
 
 ## Compile and run
 
@@ -76,6 +80,14 @@ if ($LASTEXITCODE -eq 0) {
 These commands compile all Java sources into `out` and launch the console only if compilation succeeds. VS Code's Java project configuration uses `bin` for its own compiled output. Both folders contain generated files and should remain outside version control.
 
 ### Try the registration workflow
+
+The console now offers three actions:
+
+| Action | Result |
+| --- | --- |
+| `1` register | Run the existing registration workflow |
+| `2` lookup | Find a registered order by I1 display ID and trace request, owner, SKU and status |
+| `3` worklist | Display Registered/In Preparation in-memory work using the Warehouse employee view |
 
 Enter the following values at the console prompts.
 

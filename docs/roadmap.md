@@ -1,7 +1,7 @@
 # LogiCore development roadmap
 
 **Planning baseline · 13 December 2026 · Revision 2**  
-**Last demonstrated** — I1, in-memory registration. **Next proposed** — I2, preparation rules and shared database access. **Minimum submission** — I1–I6, including US-28.
+**Last demonstrated** — I1, in-memory registration. **Current F1 evidence** — in-memory order lookup and Registered/In Preparation worklist trace. **Next proposed** — F2/F4, shared database access and preparation reservations. **Minimum submission** — I1–I6, including US-28.
 
 LogiCore needs one reliable answer to “What happened to this client’s order?” The first submission should let an Office employee register demand, Warehouse prepare it, Dispatch put it on a vehicle, and Office confirm delivery. When stock is short, Office can record the client’s authorization, ship the available portion and keep the outstanding demand visible until a later receipt and departure. A Manager should be able to trace the result after the application restarts. Every proposed cut below preserves that chain.
 
@@ -9,14 +9,14 @@ LogiCore needs one reliable answer to “What happened to this client’s order?
 
 ## How to use this plan
 
-The agreed approach uses three cumulative delivery targets, hybrid development and short manual demonstrations. **US-28 is required for Minimum.** The proposed sequence places the split in I4, integrates it with shipping in I5 and demonstrates later fulfilment in I6. Detailed task allocations, dates and method names remain planning recommendations. Only I1 has demonstration evidence.
+The agreed approach uses three cumulative delivery targets, hybrid development and short manual demonstrations. **US-28 is required for Minimum.** The proposed sequence places the split in I4, integrates it with shipping in I5 and demonstrates later fulfilment in I6. Detailed task allocations, dates and method names remain planning recommendations. I1 has complete registration demonstration evidence. The F1 slice has in-memory lookup/worklist evidence only; MySQL persistence, preparation reservations, authentication and audited shared writes remain unverified work.
 
 | Question | Authority |
 |---|---|
 | What must the business workflow do? | [Version 2 requirements](requirements/LogiCore__Business_Process_Analysis_and_MVP_Requirements_v2.md), especially §§3.1–3.2 and 5, plus explicit subsequent decisions. The backlog describes a working draft. Keep its proposed priorities visible. |
 | What did the team decide, and what remains open? | [Decision log](decisions.md). Check the status and evidence before treating a proposal as binding. |
 | What can we work on next? | The predecessor column below, the agreed delivery target and actual integrated work. Review the [story map](#story-map) for criteria deferred to a later increment. |
-| What works today? | [Java sources](../src/), [I1 demonstration](increments/LogiCore_Increment_1.md) and observed runs. Reviewed local repository at `990bbd5` with local documentation edits, including [AGENTS.md](../AGENTS.md). |
+| What works today? | [Java sources](../src/), [I1 demonstration](increments/LogiCore_Increment_1.md) and observed console runs. Reviewed local repository at `990bbd5` with local documentation edits, including [AGENTS.md](../AGENTS.md). F1 currently demonstrates in-memory order lookup and worklist output, not shared persistence. |
 | How do we store it? | [ER model and transaction rules](architecture/LogiCore_ERD.md) and [MySQL DDL](../database/LogiCore_Schema.sql). The presence of tables and views establishes a design, not an installed database. |
 
 Use this file and `decisions.md` together in `docs/`. If a root document still links to older file locations, use the paths above. For conflicts, record the affected decision and story, continue independent tasks, and resolve the conflict before merging the affected behavior.
@@ -146,6 +146,8 @@ Warehouse needs to start a complete order without taking cartons from another cl
 | **F6** · GUI + Java | F3 F5 | US-12, US-24 | Connect `LoginPanel`, show permitted actions and bind one real read. Pass the session identity through service calls. Keep blocking JDBC work off Swing's event thread. | Two roles see different actions. An empty lookup displays a useful message. The sample row is absent from shared mode. |
 
 Show F4 and F6 as two demonstrations. I2 does not establish shared reservations. Freeze the key and transaction conventions before connecting registration and receiving.
+
+**F1 partial implementation status.** The current in-memory slice adds order-ID lookup, a Registered/In Preparation worklist and active-role read checks. It displays owner, request reference, recipient, saved address, SKU, zone and status in the console. It does not add MySQL key mapping, persisted records, shared inventory commitments, sign-in, durable audit, or a preparation start operation. Treat this evidence as F1 trace support only, not as completion of F1's shared database contract or of US-05/US-12.
 
 ### I3 · Receive stock and persist the original request
 
