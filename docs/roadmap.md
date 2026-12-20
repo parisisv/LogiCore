@@ -1,7 +1,7 @@
 # LogiCore development roadmap
 
 **Planning baseline · 13 December 2026 · Revision 2**  
-**Last demonstrated** — I1, in-memory registration. **Current F1 evidence** — in-memory order lookup and Registered/In Preparation worklist trace. **Next proposed** — F2/F4, shared database access and preparation reservations. **Minimum submission** — I1–I6, including US-28.
+**Last demonstrated** — I1, in-memory registration. **Current F1 evidence** — in-memory order lookup and Registered/In Preparation worklist trace. **Current F2 slice** — read-only JDBC client lookup; schema provisioning and shared writes remain unverified. **Next proposed** — F4, preparation reservations. **Minimum submission** — I1–I6, including US-28.
 
 LogiCore needs one reliable answer to “What happened to this client’s order?” The first submission should let an Office employee register demand, Warehouse prepare it, Dispatch put it on a vehicle, and Office confirm delivery. When stock is short, Office can record the client’s authorization, ship the available portion and keep the outstanding demand visible until a later receipt and departure. A Manager should be able to trace the result after the application restarts. Every proposed cut below preserves that chain.
 
@@ -148,6 +148,8 @@ Warehouse needs to start a complete order without taking cartons from another cl
 Show F4 and F6 as two demonstrations. I2 does not establish shared reservations. Freeze the key and transaction conventions before connecting registration and receiving.
 
 **F1 partial implementation status.** The current in-memory slice adds order-ID lookup, a Registered/In Preparation worklist and active-role read checks. It displays owner, request reference, recipient, saved address, SKU, zone and status in the console. It does not add MySQL key mapping, persisted records, shared inventory commitments, sign-in, durable audit, or a preparation start operation. Treat this evidence as F1 trace support only, not as completion of F1's shared database contract or of US-05/US-12.
+
+**F2 partial implementation status.** The console implements a parameterized JDBC client read by generated database ID and an explicit empty-result path. A live read has not been demonstrated because no local connection settings were available and the schema script was not executed. The current slice does not provision the schema, seed client data, authenticate application users, audit writes, or persist operational orders. Keep the schema setup and credentials outside the code change.
 
 ### I3 · Receive stock and persist the original request
 

@@ -2,7 +2,7 @@
 
 LogiCore is an academic warehouse and logistics information system developed for the winter-semester capstone of the MSc in Enterprise Software Development at the University of Macedonia.
 
-**Current milestone — Increment 1 is demonstrated; the F1 order trace slice is in review.** The current application is a Java console demonstration with data held in memory. The target system is a Java desktop application backed by a shared MySQL database.
+**Current milestone — I1 registration is demonstrated; F1 order tracing and the F2 read-only client query are implemented.** The F2 real-schema demonstration remains unverified. The current application is a Java console demonstration; I1 business data remains in memory.
 
 ## Business problem
 
@@ -24,13 +24,13 @@ The MVP backlog covers client requests and operational orders, inbound receipts,
 | Development environment | Visual Studio Code with Java language and debugging support |
 | Current interface | Console input through `Scanner` |
 | Planned desktop interface | Swing and AWT (`javax.swing`, `java.awt`) |
-| Current storage | In-memory Java objects and collections |
-| Planned database access | MySQL through JDBC and `PreparedStatement` |
+| Current storage | I1 business data uses in-memory Java objects; F2 adds a read-only MySQL client query |
+| Database access | MySQL through JDBC and `PreparedStatement` |
 | Database modelling | MySQL Workbench, ER diagram and SQL DDL |
 | Version control | Git and GitHub |
 | Build | Plain Java project compiled with `javac`; no Maven or Gradle required |
 
-Increment 1 uses the Java standard library and requires no database connection or external JAR files. The current F1 trace work also remains in-memory and does not establish shared persistence or preparation reservations.
+The I1 registration and F1 trace workflows use the Java standard library and do not require a database connection. F2's client lookup uses the MySQL Connector/J JAR in `lib/` and the local environment settings described below. It reads only and does not establish shared business persistence.
 
 ## Current implementation
 
@@ -48,7 +48,7 @@ Stock is calculated separately for each client and SKU using seeded inbound move
 
 The console uses predefined employees, clients, recipients, addresses, SKUs and stock. It does not provide login or master-data maintenance. All records disappear when the application exits, and generated order IDs restart with a fresh process.
 
-Preparation, reservations, linked backorders, operational inbound receiving, shipments, billing, reporting, GUI and database persistence remain future work. The existing employee role check and registration audit records do not constitute complete application-wide authorization or auditing.
+F2 provides a read-only client query, but a successful read against the intended schema remains unverified. Database-backed registration, preparation reservations, linked backorders, operational inbound receiving, shipments, billing, reporting, GUI, authentication and durable audit remain future work. The existing employee role check and registration audit records do not constitute complete application-wide authorization or auditing.
 
 The F1 trace does not yet subtract in-preparation commitments from on-hand stock, compare database-style references, use MySQL-generated keys, authenticate accounts or write shared audit records.
 
@@ -58,6 +58,8 @@ The F1 trace does not yet subtract in-preparation commitments from on-hand stock
 
 - A JDK 17 installation with `java` and `javac` available on `PATH`.
 - For editor-based execution, VS Code with the Extension Pack for Java.
+- MySQL Connector/J in `lib/` for the optional F2 client lookup.
+- A provisioned MySQL `logicore` schema and local connection settings to demonstrate the F2 query. This project does not execute the schema script automatically.
 
 Open the project root containing `src` and this README.
 
@@ -70,24 +72,37 @@ Open `src/app/Main.java` and select **Run** above `main`. Enter responses in the
 Run the following from the project root.
 
 ```powershell
-$sources = (Get-ChildItem -Path src -Recurse -Filter *.java).FullName
+$sources = (Get-ChildItem -Path src\app,src\domain,src\data -Recurse -Filter *.java).FullName
 javac -d out $sources
 if ($LASTEXITCODE -eq 0) {
-    java -cp out app.Main
+    java -cp "out;lib/*" app.Main
 }
 ```
 
-These commands compile all Java sources into `out` and launch the console only if compilation succeeds. VS Code's Java project configuration uses `bin` for its own compiled output. Both folders contain generated files and should remain outside version control.
+These commands compile the named application packages into `out` and launch the console only if compilation succeeds. The runtime classpath includes Connector/J from `lib/`. VS Code's Java project configuration uses `bin` for its own compiled output. Both folders contain generated files and should remain outside version control.
+
+### Configure the read-only MySQL lookup
+
+The F2 console action is a read-only connection demonstration, not an authenticated production workflow. It reads `client_id`, `client_name` and `pricing_tier` from the `client` table. Use a local database account with only the required `SELECT` permission for this slice. Configure these environment variables in the local process environment before launching:
+
+| Variable | Example shape |
+| --- | --- |
+| `LOGICORE_DB_URL` | `jdbc:mysql://127.0.0.1:3306/logicore` |
+| `LOGICORE_DB_USER` | Local MySQL account name |
+| `LOGICORE_DB_PASSWORD` | Local MySQL account password |
+
+Keep actual values outside source files, Git and shared setup documentation. Do not embed credentials in the JDBC URL. Missing settings or a connection/query error are reported by the console. The application does not create or modify the schema.
 
 ### Try the registration workflow
 
-The console now offers three actions:
+The console now offers four actions:
 
 | Action | Result |
 | --- | --- |
 | `1` register | Run the existing registration workflow |
 | `2` lookup | Find a registered order by I1 display ID and trace request, owner, SKU and status |
 | `3` worklist | Display Registered/In Preparation in-memory work using the Warehouse employee view |
+| `4` MySQL client lookup | Read a client by its generated database ID, or report that no matching client exists |
 
 Enter the following values at the console prompts.
 
@@ -104,7 +119,7 @@ Enter the following values at the console prompts.
 
 In a fresh session, the result should be order `O-0001` in `REGISTERED` status, with four cartons requested, eight available, zero shortage and zero committed. The counters should show one request, one order and two audit entries.
 
-Press Enter at the next empty **Client reference** prompt to exit. See the Increment 1 guide for the full demonstration, including duplicate references, shortages, unrelated addresses and stock isolation between clients.
+For action `4`, enter a `client_id` that exists in the provisioned `logicore` database. The result displays the database ID, client name and pricing tier. An unknown positive ID returns a clear empty result. If the schema or connection settings are unavailable, the console reports the lookup failure; it does not substitute the in-memory Alpha/Beta examples. Press Enter at the action prompt to exit. See the Increment 1 guide for the full registration demonstration, including duplicate references, shortages, unrelated addresses and stock isolation between clients.
 
 ## Source layout
 
@@ -112,7 +127,8 @@ Press Enter at the next empty **Client reference** prompt to exit. See the Incre
 | --- | --- |
 | `src/app/Main.java` | Demo data, console input, service calls and output |
 | `src/domain/` | Domain classes, registration validation, inventory calculations and audit records |
-| `lib/` | External JAR dependencies, if introduced in a later increment |
+| `src/data/` | JDBC connection and read-query code, separate from the domain and console |
+| `lib/` | MySQL Connector/J dependency |
 | `.vscode/settings.json` | Shared Java source, output and dependency configuration |
 
 Keep GUI handlers, business logic and database access separate as the application grows.

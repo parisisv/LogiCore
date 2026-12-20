@@ -1,10 +1,12 @@
 package app;
 
+import data.ClientRepository;
+import data.ClientSummary;
 import domain.Address;
 import domain.AuditLog;
 import domain.Client;
-import domain.ClientTier;
 import domain.ClientRequest;
+import domain.ClientTier;
 import domain.Employee;
 import domain.EmployeeRole;
 import domain.Inventory;
@@ -18,6 +20,8 @@ import domain.Sku;
 import domain.StockMovement;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
@@ -51,17 +55,18 @@ public final class Main {
 
         AuditLog auditLog = new AuditLog();
         OrderRegistrationService registration = new OrderRegistrationService(inventory, auditLog);
+        ClientRepository clientRepository = new ClientRepository();
 
         try (Scanner input = new Scanner(System.in)) {
             runConsole(input, office, warehouse, inventory, registration, auditLog,
-                    List.of(alpha, beta), List.of(north, south), List.of(northDock, southDock),
+                    clientRepository, List.of(alpha, beta), List.of(north, south), List.of(northDock, southDock),
                     List.of(keyboard, mouse));
         }
     }
 
     private static void runConsole(
             Scanner input, Employee office, Employee warehouse, Inventory inventory,
-            OrderRegistrationService registration, AuditLog auditLog,
+            OrderRegistrationService registration, AuditLog auditLog, ClientRepository clientRepository,
             List<Client> clients, List<Recipient> recipients, List<Address> addresses, List<Sku> skus) {
         System.out.println("LogiCore | Increment 1 / F1 trace");
         System.out.println("Clients: C01 Alpha, C02 Beta");
@@ -70,7 +75,7 @@ public final class Main {
         System.out.println("SKUs: KB-01 Keyboard, MS-01 Mouse");
 
         while (true) {
-            System.out.print("\nAction (1 register, 2 lookup, 3 worklist, blank to exit): ");
+            System.out.print("\nAction (1 register, 2 lookup, 3 worklist, 4 MySQL client lookup, blank to exit): ");
             if (!input.hasNextLine()) {
                 return;
             }
@@ -93,8 +98,10 @@ public final class Main {
                     }
                 } else if ("3".equals(action)) {
                     printWarehouseWorklist(inventory, registration, warehouse);
+                } else if ("4".equals(action)) {
+                    readClientFromDatabase(input, clientRepository);
                 } else {
-                    System.out.println("Choose 1, 2, 3 or blank to exit.");
+                    System.out.println("Choose 1, 2, 3, 4 or blank to exit.");
                 }
             } catch (DateTimeParseException exception) {
                 System.out.println("Registration rejected. Enter the date as YYYY-MM-DD.");
@@ -109,6 +116,31 @@ public final class Main {
             System.out.printf("Requests: %d | Orders: %d | Audit entries: %d%n",
                     registration.getRequestCount(), registration.getOrderCount(),
                     auditLog.getEntries().size());
+        }
+    }
+
+    private static void readClientFromDatabase(Scanner input, ClientRepository clientRepository) {
+        String enteredId = readLine(input, "Database client ID: ");
+        BigInteger clientId;
+        try {
+            clientId = new BigInteger(enteredId);
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException("Enter a positive whole-number client ID.");
+        }
+        if (clientId.signum() <= 0) {
+            throw new IllegalArgumentException("Enter a positive whole-number client ID.");
+        }
+
+        try {
+            ClientSummary client = clientRepository.findById(clientId);
+            if (client == null) {
+                System.out.println("No client found for database ID " + clientId + ".");
+                return;
+            }
+            System.out.printf("Database client %s | %s | Tier %s%n",
+                    client.getId(), client.getName(), client.getTier());
+        } catch (SQLException exception) {
+            System.out.println("Client lookup failed: " + exception.getMessage());
         }
     }
 
