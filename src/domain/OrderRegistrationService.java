@@ -44,7 +44,7 @@ public final class OrderRegistrationService {
         ClientRequest request = new ClientRequest(
                 client, reference, recipient, address, orderDate, registeredAt, requestLines);
         String orderId = String.format(Locale.ROOT, "O-%04d", orders.size() + 1);
-        OperationalOrder order = new OperationalOrder(orderId, request);
+        OperationalOrder order = new OperationalOrder(orderId, request, false);
         RegistrationResult result = new RegistrationResult(order, availableBySku);
 
         AuditEntry requestEntry = new AuditEntry(
@@ -93,7 +93,7 @@ public final class OrderRegistrationService {
                 throw new IllegalArgumentException("SKU " + sku.getCode() + " requires a valid STANDARD rate.");
             }
 
-            availableBySku.put(sku.getCode(), inventory.available(client, sku));
+            availableBySku.put(sku.getCode(), available(client, sku));
         }
         return availableBySku;
     }
@@ -104,6 +104,14 @@ public final class OrderRegistrationService {
 
     public int getOrderCount() {
         return orders.size();
+    }
+
+    public int available(Client client, Sku sku) {
+        return inventory.available(client, sku, orders);
+    }
+
+    public int committed(Client client, Sku sku) {
+        return inventory.committed(client, sku, orders);
     }
 
     public OperationalOrder findOrderById(Employee actor, String orderId) {

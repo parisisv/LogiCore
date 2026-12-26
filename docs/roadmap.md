@@ -1,7 +1,7 @@
 # LogiCore development roadmap
 
 **Planning baseline · 13 December 2026 · Revision 2**  
-**Last demonstrated** — I1 in-memory registration and F3 Swing sample-order selection, refresh and empty state. **Current F1 evidence** — in-memory order lookup and Registered/In Preparation worklist trace. **Current F2 slice** — read-only JDBC client lookup; schema provisioning and shared writes remain unverified. **Next proposed** — F4, preparation reservations. **Minimum submission** — I1–I6, including US-28.
+**Last demonstrated** — I1 in-memory registration, F3 Swing sample-order selection/refresh/empty state, and F4 in-memory preparation start. **Current F1 evidence** — in-memory order lookup and Registered/In Preparation worklist trace. **Current F2 slice** — read-only JDBC client lookup; schema provisioning and shared writes remain unverified. **Next proposed** — F5/F6 shared access integration. **Minimum submission** — I1–I6, including US-28.
 
 LogiCore needs one reliable answer to “What happened to this client’s order?” The first submission should let an Office employee register demand, Warehouse prepare it, Dispatch put it on a vehicle, and Office confirm delivery. When stock is short, Office can record the client’s authorization, ship the available portion and keep the outstanding demand visible until a later receipt and departure. A Manager should be able to trace the result after the application restarts. Every proposed cut below preserves that chain.
 
@@ -16,14 +16,14 @@ The agreed approach uses three cumulative delivery targets, hybrid development a
 | What must the business workflow do? | [Version 2 requirements](requirements/LogiCore__Business_Process_Analysis_and_MVP_Requirements_v2.md), especially §§3.1–3.2 and 5, plus explicit subsequent decisions. The backlog describes a working draft. Keep its proposed priorities visible. |
 | What did the team decide, and what remains open? | [Decision log](decisions.md). Check the status and evidence before treating a proposal as binding. |
 | What can we work on next? | The predecessor column below, the agreed delivery target and actual integrated work. Review the [story map](#story-map) for criteria deferred to a later increment. |
-| What works today? | [Java sources](../src/), [I1 demonstration](increments/LogiCore_Increment_1.md) and observed console and F3 Swing runs. F1 demonstrates in-memory order lookup and worklist output. F3 demonstrates read-only selection, refresh and empty state. These slices do not establish shared persistence. |
+| What works today? | [Java sources](../src/), [I1 demonstration](increments/LogiCore_Increment_1.md) and observed console and Swing runs. F1 demonstrates in-memory order lookup/worklist, F3 sample selection/refresh/empty state, and F4 start/recheck/commitment behavior. These slices do not establish shared persistence. |
 | How do we store it? | [ER model and transaction rules](architecture/LogiCore_ERD.md) and [MySQL DDL](../database/LogiCore_Schema.sql). The presence of tables and views establishes a design, not an installed database. |
 
 Use this file and `decisions.md` together in `docs/`. If a root document still links to older file locations, use the paths above. For conflicts, record the affected decision and story, continue independent tasks, and resolve the conflict before merging the affected behavior.
 
 ## First working session
 
-1. **Agree on one example.** Use Alpha, SKU `KB-01`, eight in stock and a request for four. Registration should leave eight available. Starting preparation should leave four available. Nobody should post an outbound movement yet.
+1. **Agree on one example.** Use Alpha, SKU `KB-01`, eight in stock and a request for four. Registration leaves eight available. Starting preparation leaves four available. Nobody posts an outbound movement during F4.
 2. **Open F1, F2 and F3 together.** The Java sub-team defines order identity and a successful start. The SQL sub-team checks keys, views and JDBC setup. The GUI sub-team sketches a read-only panel from the [I1 console](../src/app/Main.java).
 3. **Agree on the handoff before adding writes.** Settle reference comparison, how demo codes map to keys, the first account and local connection setup. Record the choices against O01–O03 in the [decision log](decisions.md). SQL provides one real row, Java exposes a callable operation and GUI displays the result.
 4. **Review one integrated change at a time.** Record the commit and observed outcome against the task. Replan dates after seeing how much of I2 the sub-teams can finish together.
@@ -152,6 +152,8 @@ Show F4 and F6 as two demonstrations. I2 does not establish shared reservations.
 **F2 partial implementation status.** The console implements a parameterized JDBC client read by generated database ID and an explicit empty-result path. A live read has not been demonstrated because no local connection settings were available and the schema script was not executed. The current slice does not provision the schema, seed client data, authenticate application users, audit writes, or persist operational orders. Keep the schema setup and credentials outside the code change.
 
 **F3 demonstration status.** The Swing sample-order view has been demonstrated. Selecting the row shows the owner, reference, recipient, saved destination and status. Two refreshes retained one row and the same details. The empty demonstration displayed a clear no-orders message. The view uses in-memory sample data and an active Office demo actor through the existing role-checked lookup. It does not demonstrate sign-in, authorization denial, shared reads, search by ID or reference, or client/status/date filters. These remain outside F3's read-only sample slice or unverified in this demonstration. F6 owns authenticated role-specific UI and a real read.
+
+**F4 demonstration status.** The console starts an unheld registered order for an active Warehouse actor after checking all lines against current availability. The confirmed run showed four of Alpha's eight `KB-01` cartons committed and four available. A repeat was rejected without an additional audit event. A second Alpha order became short after the first start and remained registered with all lines uncommitted. Office was denied, and a Beta order reserved Beta's stock independently. The five I1 registration cases retained their expected request/order/audit counts. Hold rejection, inactive actors, concurrent attempts, and arbitrary US-27 balance lookup were not demonstrated. Database locking, persistent audit, movement history, and shared visibility belong to later packages.
 
 ### I3 · Receive stock and persist the original request
 

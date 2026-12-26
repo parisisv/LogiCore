@@ -4,7 +4,7 @@
 
 Increment 1 implements US-01, order registration. An active Office employee enters a request for a client, selects a recipient and delivery address, and enters one or more SKU lines. LogiCore creates the original client request and its first operational order, assigns the order an internal ID, and displays the saved delivery address and stock availability.
 
-The console uses a seeded Office employee and previously confirmed inbound stock. Requests, orders, stock movements, and audit entries are held in memory. Restarting the process resets the demonstration. Preparation and reservation begin in Increment 2.
+The console uses seeded employees and previously confirmed inbound stock. Requests, orders, stock movements, and audit entries are held in memory. Restarting the process resets the demonstration. I2 F4 now provides a sequential in-memory preparation start rehearsal.
 
 ## Source layout and responsibilities
 
@@ -12,6 +12,7 @@ The console uses a seeded Office employee and previously confirmed inbound stock
 |---|---|
 | `src/app/Main.java` | Seeds demo data, reads console input, calls the registration service, and prints results and counters. |
 | `src/app/DesktopMain.java`, `src/app/gui/` | F3's separate Swing entry point and read-only sample-order view. The console remains available through `app.Main`. |
+| `src/domain/PreparationService.java` | F4 checks active Warehouse permission and every line's current availability before starting an unheld registered order. It records a successful start in the in-memory audit log. |
 | `OrderRegistrationService.java` | Checks permission, reference uniqueness, recipient and address ownership, and SKU eligibility. Creates the request and order and records their audit entries. Its nested `RegistrationResult` returns the order and available cartons by SKU as observed at registration. |
 | `ClientRequest.java`, `RequestLine.java` | Preserve the client reference, order date, registration timestamp, recipient, delivery address text, and original SKU quantities. |
 | `OperationalOrder.java`, `OrderLine.java`, `OrderStatus.java` | Represent the warehouse work created from the request. Each order line links to its original request line and carries the full requested quantity in this increment. |
