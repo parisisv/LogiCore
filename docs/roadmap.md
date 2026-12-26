@@ -1,7 +1,7 @@
 # LogiCore development roadmap
 
 **Planning baseline · 13 December 2026 · Revision 2**  
-**Last demonstrated** — I1, in-memory registration. **Current F1 evidence** — in-memory order lookup and Registered/In Preparation worklist trace. **Current F2 slice** — read-only JDBC client lookup; schema provisioning and shared writes remain unverified. **Next proposed** — F4, preparation reservations. **Minimum submission** — I1–I6, including US-28.
+**Last demonstrated** — I1 in-memory registration and F3 Swing sample-order selection, refresh and empty state. **Current F1 evidence** — in-memory order lookup and Registered/In Preparation worklist trace. **Current F2 slice** — read-only JDBC client lookup; schema provisioning and shared writes remain unverified. **Next proposed** — F4, preparation reservations. **Minimum submission** — I1–I6, including US-28.
 
 LogiCore needs one reliable answer to “What happened to this client’s order?” The first submission should let an Office employee register demand, Warehouse prepare it, Dispatch put it on a vehicle, and Office confirm delivery. When stock is short, Office can record the client’s authorization, ship the available portion and keep the outstanding demand visible until a later receipt and departure. A Manager should be able to trace the result after the application restarts. Every proposed cut below preserves that chain.
 
@@ -16,7 +16,7 @@ The agreed approach uses three cumulative delivery targets, hybrid development a
 | What must the business workflow do? | [Version 2 requirements](requirements/LogiCore__Business_Process_Analysis_and_MVP_Requirements_v2.md), especially §§3.1–3.2 and 5, plus explicit subsequent decisions. The backlog describes a working draft. Keep its proposed priorities visible. |
 | What did the team decide, and what remains open? | [Decision log](decisions.md). Check the status and evidence before treating a proposal as binding. |
 | What can we work on next? | The predecessor column below, the agreed delivery target and actual integrated work. Review the [story map](#story-map) for criteria deferred to a later increment. |
-| What works today? | [Java sources](../src/), [I1 demonstration](increments/LogiCore_Increment_1.md) and observed console runs. Reviewed local repository at `990bbd5` with local documentation edits, including [AGENTS.md](../AGENTS.md). F1 currently demonstrates in-memory order lookup and worklist output, not shared persistence. |
+| What works today? | [Java sources](../src/), [I1 demonstration](increments/LogiCore_Increment_1.md) and observed console and F3 Swing runs. F1 demonstrates in-memory order lookup and worklist output. F3 demonstrates read-only selection, refresh and empty state. These slices do not establish shared persistence. |
 | How do we store it? | [ER model and transaction rules](architecture/LogiCore_ERD.md) and [MySQL DDL](../database/LogiCore_Schema.sql). The presence of tables and views establishes a design, not an installed database. |
 
 Use this file and `decisions.md` together in `docs/`. If a root document still links to older file locations, use the paths above. For conflicts, record the affected decision and story, continue independent tasks, and resolve the conflict before merging the affected behavior.
@@ -150,6 +150,8 @@ Show F4 and F6 as two demonstrations. I2 does not establish shared reservations.
 **F1 partial implementation status.** The current in-memory slice adds order-ID lookup, a Registered/In Preparation worklist and active-role read checks. It displays owner, request reference, recipient, saved address, SKU, zone and status in the console. It does not add MySQL key mapping, persisted records, shared inventory commitments, sign-in, durable audit, or a preparation start operation. Treat this evidence as F1 trace support only, not as completion of F1's shared database contract or of US-05/US-12.
 
 **F2 partial implementation status.** The console implements a parameterized JDBC client read by generated database ID and an explicit empty-result path. A live read has not been demonstrated because no local connection settings were available and the schema script was not executed. The current slice does not provision the schema, seed client data, authenticate application users, audit writes, or persist operational orders. Keep the schema setup and credentials outside the code change.
+
+**F3 demonstration status.** The Swing sample-order view has been demonstrated. Selecting the row shows the owner, reference, recipient, saved destination and status. Two refreshes retained one row and the same details. The empty demonstration displayed a clear no-orders message. The view uses in-memory sample data and an active Office demo actor through the existing role-checked lookup. It does not demonstrate sign-in, authorization denial, shared reads, search by ID or reference, or client/status/date filters. These remain outside F3's read-only sample slice or unverified in this demonstration. F6 owns authenticated role-specific UI and a real read.
 
 ### I3 · Receive stock and persist the original request
 

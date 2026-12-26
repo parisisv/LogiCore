@@ -125,6 +125,15 @@ The suggested lead sub-team or coordinator gathers information and recommends an
 | J01 | SQLite as the project database | Explicit user selection of MySQL and MySQL Workbench. Use A02 for shared development. |
 | J02 | An overdue-order KPI in the current report | Explicit decision to remove overdue calculations. There is no agreed promise-date rule. Use B18 and revisit only if a measurable due-date definition is approved. |
 
+## EVIDENCE · Demonstrations and remaining gaps
+
+These records track observed implementation evidence. They do not approve scope changes or convert unverified acceptance criteria into accepted behavior.
+
+| ID | Status and evidence | Remaining gap and affected scope |
+|---|---|---|
+| E01 | F3 demonstrated selecting the labelled in-memory order, refreshing twice with one row and unchanged details, and displaying an empty-state message. | US-02 search by ID/reference, client/status/date filters, cross-client reference distinction and split-request history are not demonstrated by F3. US-12 login, role-specific UI and denied-access demonstration remain F5/F6 work. The active Office actor is a fixed demo identity. F3 does not read shared database rows. |
+| E02 | F2 has a parameterized read-only client lookup and documented local connection settings. | A live read against the intended provisioned schema remains unverified. Schema provisioning and repeatable sample-data setup are O03 handoff evidence. No schema script was run as part of the F3 demonstration. |
+
 ## Maintaining the record
 
 1. **Raise the change.** Identify the trigger, business outcome, source, story and task IDs, affected roles and existing decision. State whether the current behavior, requested behavior or both would change.
