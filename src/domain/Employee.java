@@ -29,4 +29,8 @@ public final class Employee {
         return active && (role == EmployeeRole.WAREHOUSE
                 || role == EmployeeRole.MANAGER);
     }
+
+    public boolean canStartPreparation() {
+        return active && role == EmployeeRole.WAREHOUSE;
+    }
 }

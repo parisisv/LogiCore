@@ -133,6 +133,7 @@ These records track observed implementation evidence. They do not approve scope 
 |---|---|---|
 | E01 | F3 demonstrated selecting the labelled in-memory order, refreshing twice with one row and unchanged details, and displaying an empty-state message. | US-02 search by ID/reference, client/status/date filters, cross-client reference distinction and split-request history are not demonstrated by F3. US-12 login, role-specific UI and denied-access demonstration remain F5/F6 work. The active Office actor is a fixed demo identity. F3 does not read shared database rows. |
 | E02 | F2 has a parameterized read-only client lookup and documented local connection settings. | A live read against the intended provisioned schema remains unverified. Schema provisioning and repeatable sample-data setup are O03 handoff evidence. No schema script was run as part of the F3 demonstration. |
+| E03 | F4 console demonstration confirmed successful all-lines start, derived commitments, repeat rejection with no extra audit event, short-order rejection without partial commitment, Office denial, Beta stock isolation, and unchanged I1 registration counts. | In-memory sequential behavior only. Hold rejection and inactive Warehouse denial were not demonstrated. No concurrent safety, JDBC persistence, transaction rollback, durable audit, US-27 arbitrary balance lookup, or movement-history filtering is established. W1 supplies database locks and persisted balances; later US-27 UI work supplies selection and movement history. |
 
 ## Maintaining the record
 

@@ -2,7 +2,7 @@
 
 LogiCore is an academic warehouse and logistics information system developed for the winter-semester capstone of the MSc in Enterprise Software Development at the University of Macedonia.
 
-**Current milestone — I1 registration and the F3 read-only Swing sample-order demonstration are demonstrated.** F1 order tracing and the F2 read-only JDBC client query are implemented, while the F2 real-schema demonstration remains unverified. Console and desktop sample business data remain in memory.
+**Current milestone — I1 registration, F3 read-only Swing sample-order review, and F4 in-memory preparation start are demonstrated.** F1 order tracing and the F2 read-only JDBC client query are implemented, while the F2 real-schema demonstration remains unverified. Console and desktop sample business data remain in memory.
 
 ## Business problem
 
@@ -23,6 +23,7 @@ The MVP backlog covers client requests and operational orders, inbound receipts,
 | Language | Java 17, with OpenJDK 17.0.21.1 as the team's reference environment |
 | Development environment | Visual Studio Code with Java language and debugging support |
 | Current interfaces | Console input through `Scanner`; F3 read-only Swing sample-order view |
+| Preparation demo | F4 console start for an unheld registered order; shared database reservations remain future work |
 | Desktop scope | F3 sample review only; login and shared database reads remain future work |
 | Current storage | I1 business data uses in-memory Java objects; F2 adds a read-only MySQL client query |
 | Database access | MySQL through JDBC and `PreparedStatement` |
@@ -46,11 +47,13 @@ The F1 trace can also find a registered order by its I1 display ID and print its
 
 F3 provides a separate Swing entry point, `app.DesktopMain`, with a selectable, labelled sample order, read-only details and explicit refresh. The demonstrated sample shows its operational ID, owner, client reference, recipient, saved delivery address and status. Refreshing twice retained the single row and its details. Launching with `--empty-demo` displayed `No orders available`. The view calls the existing in-memory, role-checked order lookup. It does not provide sign-in, shared persistence, searching or filters.
 
+F4 adds console action `5` for an active Warehouse employee to start an unheld `REGISTERED` order. The service rechecks every line against the owning client's available balance before changing status. A successful start derives commitments from all in-preparation lines and adds one in-memory audit entry. A repeat or any short line leaves the order and audit log unchanged. The demo showed four of Alpha's eight cartons committed, leaving four available. A separately stocked Beta order reserved from Beta's balance. This is a sequential, in-memory rehearsal, not shared or concurrent reservation.
+
 Stock is calculated separately for each client and SKU using seeded inbound movements. A shortage does not prevent registration of the full request. Registration reserves zero cartons and does not reduce on-hand stock.
 
 The console uses predefined employees, clients, recipients, addresses, SKUs and stock. It does not provide login or master-data maintenance. All records disappear when the application exits, and generated order IDs restart with a fresh process.
 
-F2 provides a read-only client query, but a successful read against the intended schema remains unverified. Database-backed registration, preparation reservations, linked backorders, operational inbound receiving, shipments, billing, reporting, authenticated GUI access and durable audit remain future work. The existing employee role check and registration audit records do not constitute complete application-wide authorization or auditing.
+F2 provides a read-only client query, but a successful read against the intended schema remains unverified. Database-backed registration and preparation reservations, linked backorders, operational inbound receiving, shipments, billing, reporting, authenticated GUI access and durable audit remain future work. The existing employee role check and registration audit records do not constitute complete application-wide authorization or auditing.
 
 The F1 trace does not yet subtract in-preparation commitments from on-hand stock, compare database-style references, use MySQL-generated keys, authenticate accounts or write shared audit records.
 
