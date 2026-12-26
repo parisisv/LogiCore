@@ -104,6 +104,29 @@ Use this loop for either Copilot Chat or Codex. In Copilot, use a planning or re
 | 5. Verify | Read the changed code and diff. Compile/run, then manually demonstrate the selected success and rejection cases. Check unchanged state after a rejected operation. | Observed results and an explicit list of what remains unverified. |
 | 6. Share | Commit on a feature branch, publish it and open a PR. Request a teammate's review of the business rule and integration boundary. | A PR linked to story/work package, with evidence. |
 
+### Codex model selection in VS Code
+
+Use the following settings as a starting point for LogiCore. Select the model and reasoning effort in Codex when available in your account's model picker.
+
+| Task | Model | Reasoning effort |
+| --- | --- | --- |
+| Read requirements and roadmap | GPT-6.2 Sol | Medium |
+| Explore existing code | GPT-6.2 Sol | Medium |
+| Plan a feature | GPT-6.2 Sol | High |
+| Implement Java domain logic | GPT-6.2 Sol | High |
+| Write SQL queries and schemas | GPT-6.2 Sol | High |
+| Implement JDBC transactions | GPT-6.3 Astra | High |
+| Build Swing GUI | GPT-6.2 Sol | Medium |
+| Debug complex errors | GPT-6.3 Astra | High |
+| Review business rules and authorization | GPT-6.3 Astra | High |
+| Review Java, SQL and GUI integration | GPT-6.3 Astra | High |
+| Compile and check manual results | GPT-6.2 Sol | Medium |
+| Update documentation | GPT-6 Luna | Low |
+| Write commit messages and PR descriptions | GPT-6 Luna | Low |
+| Review screenshots and GUI appearance | GPT-6.1 Terra | Medium |
+
+Use GPT-6.2 Sol at Medium as the default. Choose High for feature planning and implementation of business rules. If a listed model is unavailable, use the closest available model and adjust reasoning effort to the task. Model guidance is available in [OpenAI's model selection guide](https://developers.openai.com/api/docs/guides/model-selection).
+
 **Example task boundary.** In I2, plan the rule for starting preparation of a registered order. Suppose client Alpha has eight `KB-01` cartons on hand and requests four. Registration commits zero; a successful start commits four and leaves four available. Outbound stock is not posted yet. An unauthorized start or a start with insufficient stock leaves the order and stock unchanged. Confirm the exact task ID and acceptance criteria in the current roadmap before editing. This example does **not** authorize US-28 splitting or later shipment behavior.
 
 ### Four prompts to reuse
