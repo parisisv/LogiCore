@@ -2,7 +2,7 @@
 
 LogiCore is an academic warehouse and logistics information system developed for the winter-semester capstone of the MSc in Enterprise Software Development at the University of Macedonia.
 
-**Current milestone — I1 registration is demonstrated; F1 order tracing and the F2 read-only client query are implemented.** The F2 real-schema demonstration remains unverified. The current application is a Java console demonstration; I1 business data remains in memory.
+**Current milestone — I1 registration and the F3 read-only Swing sample-order demonstration are demonstrated.** F1 order tracing and the F2 read-only JDBC client query are implemented, while the F2 real-schema demonstration remains unverified. Console and desktop sample business data remain in memory.
 
 ## Business problem
 
@@ -22,8 +22,8 @@ The MVP backlog covers client requests and operational orders, inbound receipts,
 | --- | --- |
 | Language | Java 17, with OpenJDK 17.0.21.1 as the team's reference environment |
 | Development environment | Visual Studio Code with Java language and debugging support |
-| Current interface | Console input through `Scanner` |
-| Planned desktop interface | Swing and AWT (`javax.swing`, `java.awt`) |
+| Current interfaces | Console input through `Scanner`; F3 read-only Swing sample-order view |
+| Desktop scope | F3 sample review only; login and shared database reads remain future work |
 | Current storage | I1 business data uses in-memory Java objects; F2 adds a read-only MySQL client query |
 | Database access | MySQL through JDBC and `PreparedStatement` |
 | Database modelling | MySQL Workbench, ER diagram and SQL DDL |
@@ -44,11 +44,13 @@ Increment 1 implements the order registration workflow from US-01 and establishe
 
 The F1 trace can also find a registered order by its I1 display ID and print its request reference, owner, recipient, saved address, SKU, zone and status. Its worklist screen read check is limited to active Warehouse or Manager employees. This is a trace/review slice, not MySQL persistence or a preparation start.
 
+F3 provides a separate Swing entry point, `app.DesktopMain`, with a selectable, labelled sample order, read-only details and explicit refresh. The demonstrated sample shows its operational ID, owner, client reference, recipient, saved delivery address and status. Refreshing twice retained the single row and its details. Launching with `--empty-demo` displayed `No orders available`. The view calls the existing in-memory, role-checked order lookup. It does not provide sign-in, shared persistence, searching or filters.
+
 Stock is calculated separately for each client and SKU using seeded inbound movements. A shortage does not prevent registration of the full request. Registration reserves zero cartons and does not reduce on-hand stock.
 
 The console uses predefined employees, clients, recipients, addresses, SKUs and stock. It does not provide login or master-data maintenance. All records disappear when the application exits, and generated order IDs restart with a fresh process.
 
-F2 provides a read-only client query, but a successful read against the intended schema remains unverified. Database-backed registration, preparation reservations, linked backorders, operational inbound receiving, shipments, billing, reporting, GUI, authentication and durable audit remain future work. The existing employee role check and registration audit records do not constitute complete application-wide authorization or auditing.
+F2 provides a read-only client query, but a successful read against the intended schema remains unverified. Database-backed registration, preparation reservations, linked backorders, operational inbound receiving, shipments, billing, reporting, authenticated GUI access and durable audit remain future work. The existing employee role check and registration audit records do not constitute complete application-wide authorization or auditing.
 
 The F1 trace does not yet subtract in-preparation commitments from on-hand stock, compare database-style references, use MySQL-generated keys, authenticate accounts or write shared audit records.
 
@@ -126,6 +128,8 @@ For action `4`, enter a `client_id` that exists in the provisioned `logicore` da
 | Location | Responsibility |
 | --- | --- |
 | `src/app/Main.java` | Demo data, console input, service calls and output |
+| `src/app/DesktopMain.java` | F3 in-memory sample setup and Swing launch |
+| `src/app/gui/` | F3 read-only order selection, details and refresh |
 | `src/domain/` | Domain classes, registration validation, inventory calculations and audit records |
 | `src/data/` | JDBC connection and read-query code, separate from the domain and console |
 | `lib/` | MySQL Connector/J dependency |
