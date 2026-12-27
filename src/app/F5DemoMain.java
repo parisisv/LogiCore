@@ -136,7 +136,7 @@ public final class F5DemoMain {
         }
     }
 
-    private static BigInteger readId(Console console, String prompt) {
+    static BigInteger readId(Console console, String prompt) {
         String input = readLine(console, prompt).strip();
         if (!input.matches("[0-9]{1,20}")) {
             throw new IllegalArgumentException("Enter a positive numeric database ID.");
@@ -160,7 +160,7 @@ public final class F5DemoMain {
         }
     }
 
-    private static AuthService.Session signIn(Console console, AuthService auth) throws SQLException {
+    static AuthService.Session signIn(Console console, AuthService auth) throws SQLException {
         String username = readLine(console, "Username: ");
         char[] password = readPassword(console, "Password: ");
         try {
@@ -190,7 +190,7 @@ public final class F5DemoMain {
         }
     }
 
-    private static String readLine(Console console, String prompt) {
+    static String readLine(Console console, String prompt) {
         String value = console.readLine("%s", prompt);
         if (value == null) {
             throw new IllegalArgumentException("Input ended.");

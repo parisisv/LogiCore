@@ -1,7 +1,7 @@
 # LogiCore development roadmap
 
 **Planning baseline · 13 December 2026 · Revision 2**  
-**Last demonstrated** — I1 in-memory registration, F3 Swing sample-order selection/refresh/empty state, F4 in-memory preparation start, F5 shared-account and audited setup writes against disposable MySQL, and I3 R1 shared reference-data reads and setup against the disposable schema. **Current F1 evidence** — in-memory order lookup and Registered/In Preparation worklist trace. **Current F2 slice** — read-only JDBC client lookup; its standalone live demonstration remains unverified. **Next** — continue I3 with R2 receiving and R3 persisted registration. **Minimum submission** — I1–I6, including US-28.
+**Last demonstrated** — I3 R2 receiving on disposable MySQL, following R1 reference data and the I1–I2 demonstrations. **Current F1 evidence** — in-memory order lookup and Registered/In Preparation worklist trace. **Current F2 slice** — standalone live JDBC client lookup remains unverified. **Next** — R3 persisted registration depends on F1 and R1. R5 receiving screens depend on F6 and R2. **Minimum submission** — I1–I6, including US-28.
 
 LogiCore needs one reliable answer to “What happened to this client’s order?” The first submission should let an Office employee register demand, Warehouse prepare it, Dispatch put it on a vehicle, and Office confirm delivery. When stock is short, Office can record the client’s authorization, ship the available portion and keep the outstanding demand visible until a later receipt and departure. A Manager should be able to trace the result after the application restarts. Every proposed cut below preserves that chain.
 
@@ -9,7 +9,7 @@ LogiCore needs one reliable answer to “What happened to this client’s order?
 
 ## How to use this plan
 
-The agreed approach uses three cumulative delivery targets, hybrid development and short manual demonstrations. **US-28 is required for Minimum.** The proposed sequence places the split in I4, integrates it with shipping in I5 and demonstrates later fulfilment in I6. Detailed task allocations, dates and method names remain planning recommendations. I1 has complete registration demonstration evidence. The F1 slice has in-memory lookup/worklist evidence only. Shared reference data and F5 setup use MySQL, while persisted receiving and order registration remain I3 work.
+The agreed approach uses three cumulative delivery targets, hybrid development and short manual demonstrations. **US-28 is required for Minimum.** The proposed sequence places the split in I4, integrates it with shipping in I5 and demonstrates later fulfilment in I6. Detailed task allocations, dates and method names remain planning recommendations. I1 has complete registration demonstration evidence. The F1 slice has in-memory lookup/worklist evidence only. F5 setup, R1 reference data and R2 receiving use MySQL. Persisted registration remains I3 work.
 
 | Question | Authority |
 |---|---|
@@ -169,7 +169,19 @@ Office records an expectation, Warehouse confirms it and Office sees the balance
 
 Demonstrate the two paths together. Receive eight for Alpha, register four and still see eight available after reopening the order. The shared desktop now uses database rows throughout.
 
-**R1 handoff record.** The SQL/Java reference-data slice is implemented and its live disposable-MySQL walkthrough was confirmed on 27 December 2026. It covers Office partner and address lookups, Manager catalogue and fleet setup, tier and rate reads, zero balances for pairs without receipts, role rejection and audited writes. See [E05](decisions.md#evidence--demonstrations-and-remaining-gaps) and the [R1 walkthrough](../README.md#demonstrate-r1-reference-data). This does not complete US-04, US-14, US-25 or US-31. Partner/catalogue maintenance, shipment behavior, existing PREMIUM-client reads, protection of referenced history and integration of inventory-key creation into receipt/request transactions remain open criteria for later work. R2 must demonstrate nonzero stock for one owner while the other owner’s balance stays unchanged. R4/R5 GUI integration remains pending.
+**R1 handoff record.** The live disposable-MySQL walkthrough was confirmed on 27 December 2026. It covers Office partner and address lookups, Manager catalogue and fleet setup, tier and rate reads, zero balances for pairs without receipts, role rejection and audited writes. Partner and catalogue maintenance, shipment behavior, existing PREMIUM-client reads and historical protection remain later US-04, US-14, US-25 and US-31 work. See [E05](decisions.md#evidence--demonstrations-and-remaining-gaps) and the [R1 walkthrough](../README.md#demonstrate-r1-reference-data).
+
+**R2 handoff record.** The confirmed manual demonstration covered expectation entry, full receipt, repeat rejection and positive stock for Alpha while Beta stayed at zero. R2 creates inventory keys inside the expectation transaction. R3 must do the same for the first request. R4/R5 desktop integration remains pending. See [E06](decisions.md#evidence--demonstrations-and-remaining-gaps) and the [R2 walkthrough](../README.md#demonstrate-r2-receiving).
+
+#### R2 follow-up checks
+
+| Scope | Evidence still needed for the final walkthrough |
+|---|---|
+| R2 review fixes | Run the [unknown SKU and auto-commit checks](../README.md#r2-review-checks). Recheck a valid expectation and receipt after the changes. |
+| US-26 · Line matching | Receive two SKUs in reverse input order and verify one IN movement per SKU. Try missing, extra, duplicate, short and excess lines against a pending expectation. Each failure must leave the entire receipt unposted. |
+| US-26 / US-27 · Ownership | With authorized links to both suppliers and fresh balances, receive 3 and 5 of one SKU for Alpha from different suppliers, then 4 for Beta. Verify three traceable receipts and balances of 8 and 4. Reject a reused reference for the same supplier and allow it for a different supplier. |
+| US-12 / US-24 · Permissions and atomicity | Verify wrong-role and unlinked-supplier rejection, then force an audit failure and check rollback of all business rows and stock effects. Overlap two Warehouse confirmations using different references for one delivery. Verify one receipt, one set of movements and one confirmation event. |
+| US-27 · Later integration | R5 covers role-based balance and movement displays. W1 and X2 cover commitments and splits, D2 outbound posting and X5 filters and source navigation. Verify 8 on hand minus 3 committed leaves 5 available, so demand for 6 is short by 1 regardless of Beta's stock. Check held and loaded commitments and concurrent operations for negative balances. |
 
 ### I4 · Reserve, split a short request and prepare each portion
 

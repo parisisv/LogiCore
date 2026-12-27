@@ -2,7 +2,7 @@
 
 LogiCore is an academic warehouse and logistics information system developed for the winter-semester capstone of the MSc in Enterprise Software Development at the University of Macedonia.
 
-**Current milestone — I1 registration, F3 read-only Swing sample-order review, F4 in-memory preparation start, F5 shared-account and audited setup, F6 authenticated shared desktop lookup, and I3 R1 live reference-data verification are confirmed.** F2's standalone live lookup remains unverified.
+**Current milestone — I3 R2 receiving.** The team has confirmed the R2 manual demonstration following I1 registration, F3 sample-order review, F4 preparation, F5 audited setup, F6 shared desktop lookup and R1 reference data. The [R2 review checks](#r2-review-checks) cover the subsequent safeguards. F2's standalone live lookup remains unverified.
 
 ## Business problem
 
@@ -25,7 +25,7 @@ The MVP backlog covers client requests and operational orders, inbound receipts,
 | Current interfaces | Console input through `Scanner`; F3 read-only Swing sample-order view |
 | Preparation demo | F4 console start for an unheld registered order; shared database reservations remain future work |
 | Desktop scope | F3 sample review only; login and shared database reads remain future work |
-| Current storage | Order workflows use in-memory Java objects. F2 reads MySQL clients. F5 and R1 use MySQL for demo accounts, reference data and audit entries. Receiving and persisted registration remain I3 work. |
+| Current storage | Orders use in-memory Java objects. F2 reads MySQL clients. F5 and R1 use MySQL for accounts, reference data and audit. R2 adds persisted expectations and receipts. R3 owns persisted order registration. |
 | Database access | MySQL through JDBC and `PreparedStatement` |
 | Database modelling | MySQL Workbench, ER diagram and SQL DDL |
 | Version control | Git and GitHub |
@@ -57,7 +57,9 @@ The order console (`app.Main`) uses predefined employees, clients, recipients, a
 
 F5 uses a separate console entry point, `app.F5DemoMain`. A local operator can provision the first Admin and its audit event together in an empty employee table. Active employees can sign in. An Admin can provision demo Office, Warehouse and Manager accounts, and an Office employee can create a demo client. Each setup write shares a transaction with its audit entry. The first-Admin event uses the newly generated Admin ID as actor and target.
 
-I3 R1 adds [linked reference data](#demonstrate-r1-reference-data) to this console. Its live disposable-MySQL walkthrough was confirmed on 27 December 2026. Office chooses a client and sees linked partners, address choices, the catalogue with owner-specific balances, and fleet records. R2 and R3 will use the shared queries and inventory keys for receiving and persisted registration. See [roadmap evidence E05](docs/decisions.md#evidence--demonstrations-and-remaining-gaps) for R1’s scope boundary and remaining criteria.
+I3 R1 adds [linked reference data](#demonstrate-r1-reference-data) to this console. Its live disposable-MySQL walkthrough was confirmed on 27 December 2026. Office chooses a client and sees linked partners, address choices, the catalogue with owner-specific balances, and fleet records.
+
+I3 R2 uses those links and inventory keys in [receiving](#demonstrate-r2-receiving). Office records expected cartons. Warehouse confirms the full delivery and each receipt line contributes one inbound movement to the owning client's stock. See [E05 and E06](docs/decisions.md#evidence--demonstrations-and-remaining-gaps) for demonstration evidence and outstanding checks.
 
 The F1 trace does not yet subtract in-preparation commitments from on-hand stock, compare database-style references, use MySQL-generated keys, authenticate accounts or write shared audit records.
 
@@ -356,6 +358,81 @@ java -cp "out/r1;lib/*" app.F5DemoMain check-key
 ```
 
 Sign in as `f5-office`, then enter Alpha's numeric client ID and the numeric SKU ID for KB-01. The command calls `ensureInventoryKey` twice on one connection, checks that the unique pair exists and rolls back. Expect one key during the check and identical rows, balances and audit counts before and after. The production handoff is for R2/R3 to call this helper inside their own transactions, before inserting expectation or request lines. They own the commit and the business audit.
+
+### Demonstrate R2 receiving
+
+Start with the [R1 disposable schema and reference data](#demonstrate-r1-reference-data), its JDBC settings and its Office and Warehouse accounts. In Workbench, use the operator connection and substitute your disposable schema name for `logicore`. Add these table grants to the regular R1 setup login. The service uses locking reads on the expectation and the existing inventory key.
+
+```sql
+GRANT SELECT, INSERT, UPDATE (delivery_id) ON logicore.expected_delivery TO 'logicore_f5'@'localhost';
+GRANT SELECT, INSERT ON logicore.expected_delivery_line TO 'logicore_f5'@'localhost';
+GRANT SELECT, INSERT ON logicore.inbound_receipt TO 'logicore_f5'@'localhost';
+GRANT SELECT, INSERT ON logicore.receipt_line TO 'logicore_f5'@'localhost';
+```
+
+In the configured PowerShell terminal at the project root, compile and set the runtime classpath. Each command below prompts privately for the LogiCore employee login.
+
+```powershell
+$sources = (Get-ChildItem src -Recurse -Filter *.java).FullName
+javac --release 17 -d out/r2 $sources
+if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
+$r2Classpath = 'out/r2;lib/*'
+```
+
+**1. Expect eight, then receive eight.** Start with the R1 fixture before any receipts. In Workbench, select the disposable schema and run the inspection queries below before and after each action. Verify the Alpha/KB-01 key is initially absent and both Alpha and Beta have zero balances.
+
+```sql
+SELECT client_id, sku_id FROM inventory_key;
+SELECT client_id, sku_id, on_hand_cartons, committed_cartons, available_cartons
+FROM v_inventory_balance ORDER BY client_id, sku_id;
+SELECT delivery_id, client_id, supplier_id, authorization_note, registered_by FROM expected_delivery;
+SELECT delivery_id, sku_id, expected_cartons FROM expected_delivery_line;
+SELECT delivery_id, supplier_id, supplier_delivery_ref, received_at, received_by FROM inbound_receipt;
+SELECT receipt_id, client_id, sku_id, cartons, occurred_at, actor_id
+FROM v_stock_movement WHERE movement_direction = 'IN' ORDER BY receipt_id, sku_id;
+SELECT actor_id, action_code, entity_key, details FROM audit_log
+WHERE action_code IN ('REGISTER_EXPECTATION', 'CONFIRM_RECEIPT') ORDER BY audit_id;
+```
+
+1. Run `java -cp $r2Classpath app.R2DemoMain expect` as `f5-office`. Choose Alpha's printed numeric ID, North Supply's numeric ID, and enter `Alpha authorized eight keyboards`. Enter KB-01's numeric SKU ID, then `8`, then press Enter at the next SKU prompt. Save the generated delivery ID. Expect the new inventory key, one expectation with one line, one Office audit event and zero stock movement.
+2. Run `java -cp $r2Classpath app.R2DemoMain pending` as `f5-warehouse`. Find that ID. Run `java -cp $r2Classpath app.R2DemoMain confirm` as the same employee, enter the ID, inspect the owner, supplier, expected eight and zone Z01. Enter supplier reference `R2-N-001`, the KB-01 ID, `8`, then a blank SKU. Expect one receipt, one eight-carton IN movement, and one Warehouse audit event. Alpha should have 8 on hand, 0 committed and 8 available. Beta stays at zero.
+3. Run `pending` again, then `java -cp $r2Classpath app.R2DemoMain show` as Warehouse with the delivery ID. It has left the pending list. Its detail shows the supplier reference and expected/accepted counts of 8/8. Office can also rerun the R1 `show-references` command for each owner.
+
+**2. Verify rejection and audit rollback.** Record the inspection results first. Try `expect` as Warehouse or try Office with Alpha and South Supply's ID (available by selecting Beta in the R1 lookup). Neither attempt should create an expectation. As Office, repeat the valid eight-carton expectation to get a new pending ID. Try `confirm` as Office. As Warehouse, try a blank SKU list, seven cartons, and the same SKU twice. Then try the correct eight with the already posted reference `R2-N-001`. After each rejection, expect the new delivery to stay pending with no additional receipt, movement or successful confirmation audit.
+
+To exercise an audit failure on that same pending delivery, use the existing F5 restricted rollback login. The following grants let it reach the receipt write. Its audit permissions must still exclude INSERT. Apply them only to the disposable schema using the operator account.
+
+```sql
+GRANT SELECT, UPDATE (delivery_id) ON logicore.expected_delivery TO 'logicore_f5_rollback'@'localhost';
+GRANT SELECT ON logicore.expected_delivery_line TO 'logicore_f5_rollback'@'localhost';
+GRANT SELECT, INSERT ON logicore.inbound_receipt TO 'logicore_f5_rollback'@'localhost';
+GRANT SELECT, INSERT ON logicore.receipt_line TO 'logicore_f5_rollback'@'localhost';
+GRANT SELECT, UPDATE (sku_id) ON logicore.inventory_key TO 'logicore_f5_rollback'@'localhost';
+GRANT SELECT ON logicore.supplier TO 'logicore_f5_rollback'@'localhost';
+GRANT SELECT ON logicore.sku TO 'logicore_f5_rollback'@'localhost';
+GRANT SELECT ON logicore.warehouse_zone TO 'logicore_f5_rollback'@'localhost';
+```
+
+Switch the terminal's JDBC credentials using the F5 rollback walkthrough above. Run `confirm` as Warehouse with the pending ID, a fresh `R2-AUDIT-FAIL` reference and the full eight. Expect a database failure. Verify the pending delivery, balances and audit rows against the values before the attempt. Restore the regular F5 JDBC login.
+
+**3. Recheck a stale selection.** Open two configured interactive terminals with the same classpath. In both, run `java -cp $r2Classpath app.R2DemoMain confirm` as Warehouse for the same pending ID. In one use `R2-RACE-A`, in the other `R2-RACE-B`. Enter the KB-01 ID and eight cartons in each. Wait at the final SKU prompt in both terminals, then submit the blank lines as close together as possible. Expect one success, one rejection, one additional receipt, one additional IN line and one additional confirmation audit. Reopen either command and retry the same delivery. Alpha should still have 16 cartons and Beta zero. Actual lock contention requires overlapping transactions.
+
+#### R2 review checks
+
+Recompile using the R2 commands above. Both checks can use the existing disposable data after the walkthrough.
+
+1. **Unknown SKU.** In Workbench, run `SELECT MAX(sku_id) + 1 AS unused_id FROM sku;` on the R1 fixture. Record the inspection results above. Run `java -cp $r2Classpath app.R2DemoMain expect` as Office. Choose Alpha and North Supply, enter an authorization note, then enter the KB-01 ID with quantity 1 and the unused ID with quantity 1. Submit a blank SKU. Expect `Unknown SKU ID <unused_id>.` and identical expectation, key, stock and audit results before and after.
+2. **Transaction guard.** From the same configured PowerShell terminal run `jshell --class-path $r2Classpath`. Enter the following block with an existing delivery ID in place of `1`. The repository must reject the lock before issuing SQL. Expect `Receiving locks and writes require the caller's transaction.`
+
+```java
+try (java.sql.Connection connection = data.ConnectionFactory.open()) {
+    connection.setAutoCommit(true);
+    new data.ReceivingRepository().lockDelivery(connection, java.math.BigInteger.valueOf(1));
+} catch (java.sql.SQLException failure) {
+    System.out.println(failure.getMessage());
+}
+/exit
+```
 
 ### Try the registration workflow
 
