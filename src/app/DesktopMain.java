@@ -1,6 +1,8 @@
 package app;
 
 import app.gui.MainFrame;
+import data.ClientRepository;
+import data.EmployeeAccountRepository;
 import domain.Address;
 import domain.AuditLog;
 import domain.Client;
@@ -24,6 +26,13 @@ import javax.swing.SwingUtilities;
 
 public final class DesktopMain {
     public static void main(String[] args) {
+        if (args.length == 1 && "--shared".equals(args[0])) {
+            AuthService auth = new AuthService(new EmployeeAccountRepository());
+            ClientLookupService lookup = new ClientLookupService(auth, new ClientRepository());
+            SwingUtilities.invokeLater(() -> new MainFrame(auth, lookup).setVisible(true));
+            return;
+        }
+
         boolean emptyDemo = args.length == 1 && "--empty-demo".equals(args[0]);
         Supplier<OperationalOrder> readOrder = createDemoOrderLookup(emptyDemo);
         SwingUtilities.invokeLater(() -> new MainFrame(readOrder).setVisible(true));

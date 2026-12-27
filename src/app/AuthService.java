@@ -29,13 +29,14 @@ public final class AuthService {
     }
 
     public Session signIn(String username, char[] password) throws SQLException {
-        if (username == null || username.isBlank() || password == null || password.length == 0) {
+        String login = username == null ? "" : username.strip();
+        if (login.isEmpty() || password == null || password.length == 0) {
             throw signInDenied();
         }
 
         EmployeeAccountRepository.Account account;
         try (Connection connection = ConnectionFactory.open()) {
-            account = accounts.findByUsername(connection, username.strip());
+            account = accounts.findByUsername(connection, login);
         }
         boolean matches = matchesPassword(password, account == null ? null : account.passwordHash());
         if (account == null || !matches || !account.active()) {
@@ -44,10 +45,14 @@ public final class AuthService {
         return new Session(account.id(), account.employeeName(), account.role());
     }
 
-    public void requirePermission(Connection connection, Session session, EmployeeRole role)
+    /**
+     * Checks the current account and holds the shared lock for the caller's transaction.
+     * Use the same connection for the protected operation.
+     */
+    public void requirePermission(Connection connection, Session session, EmployeeRole requiredRole)
             throws SQLException {
-        if (session == null || !accounts.hasActiveRole(connection, session.employeeId(), role)) {
-            throw new IllegalArgumentException("This action requires an active " + role + " account.");
+        if (session == null || !accounts.hasActiveRole(connection, session.employeeId(), requiredRole)) {
+            throw new IllegalArgumentException("This action requires an active " + requiredRole + " account.");
         }
     }
 

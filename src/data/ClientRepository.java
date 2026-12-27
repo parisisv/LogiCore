@@ -29,13 +29,26 @@ public final class ClientRepository {
     }
 
     public ClientSummary findById(BigInteger clientId) throws SQLException {
+        BigDecimal key = clientKey(clientId);
+        try (Connection connection = ConnectionFactory.open()) {
+            return readById(connection, key);
+        }
+    }
+
+    public ClientSummary findById(Connection connection, BigInteger clientId) throws SQLException {
+        return readById(connection, clientKey(clientId));
+    }
+
+    private static BigDecimal clientKey(BigInteger clientId) {
         if (clientId == null || clientId.signum() <= 0) {
             throw new IllegalArgumentException("Enter a positive client ID.");
         }
+        return new BigDecimal(clientId);
+    }
 
-        try (Connection connection = ConnectionFactory.open();
-                PreparedStatement statement = connection.prepareStatement(FIND_BY_ID_SQL)) {
-            statement.setBigDecimal(1, new BigDecimal(clientId));
+    private ClientSummary readById(Connection connection, BigDecimal key) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(FIND_BY_ID_SQL)) {
+            statement.setBigDecimal(1, key);
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (!resultSet.next()) {

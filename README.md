@@ -2,7 +2,7 @@
 
 LogiCore is an academic warehouse and logistics information system developed for the winter-semester capstone of the MSc in Enterprise Software Development at the University of Macedonia.
 
-**Current milestone — I1 registration, F3 read-only Swing sample-order review, F4 in-memory preparation start, and F5 shared-account and audited setup demonstrations are confirmed.** F2's live MySQL lookup remains unverified.
+**Current milestone — I1 registration, F3 read-only Swing sample-order review, F4 in-memory preparation start, F5 shared-account and audited setup, and F6 authenticated shared desktop lookup are confirmed.** F2's standalone live lookup remains unverified.
 
 ## Business problem
 
@@ -47,6 +47,8 @@ The F1 trace can also find a registered order by its I1 display ID and print its
 
 F3 provides a separate Swing entry point, `app.DesktopMain`, with a selectable, labelled sample order, read-only details and explicit refresh. The demonstrated sample shows its operational ID, owner, client reference, recipient, saved delivery address and status. Refreshing twice retained the single row and its details. Launching with `--empty-demo` displayed `No orders available`. The view calls the existing in-memory, role-checked order lookup. It does not provide sign-in, shared persistence, searching or filters.
 
+F6 adds shared desktop access through `app.DesktopMain` --shared. Employees sign in with active individual MySQL accounts. Office employees can look up a client by database ID and see its name and pricing tier. Other roles see that the lookup is restricted to Office. Sign-in and lookup run off Swing's event dispatch thread. The lookup service rechecks the active Office role on the same connection used for the read. The shared window does not load the F3 sample order. The live Swing sign-in, lookup, empty result and role denial were manually demonstrated.
+
 F4 adds console action `5` for an active Warehouse employee to start an unheld `REGISTERED` order. The service rechecks every line against the owning client's available balance before changing status. A successful start derives commitments from all in-preparation lines and adds one in-memory audit entry. A repeat or any short line leaves the order and audit log unchanged. The demo showed four of Alpha's eight cartons committed, leaving four available. A separately stocked Beta order reserved from Beta's balance. This is a sequential, in-memory rehearsal, not shared or concurrent reservation.
 
 Stock is calculated separately for each client and SKU using seeded inbound movements. A shortage does not prevent registration of the full request. Registration reserves zero cartons and does not reduce on-hand stock.
@@ -63,8 +65,8 @@ The F1 trace does not yet subtract in-preparation commitments from on-hand stock
 
 - A JDK 17 installation with `java` and `javac` available on `PATH`.
 - For editor-based execution, VS Code with the Extension Pack for Java.
-- MySQL Connector/J in `lib/` for the F2 client lookup and F5 setup demo.
-- A provisioned disposable MySQL `logicore` schema and local connection settings for F2 and F5. Provision the schema separately.
+- MySQL Connector/J in `lib/` for the F2 client lookup, F5 setup demo and F6 shared desktop.
+- A provisioned disposable MySQL `logicore` schema and local connection settings for F2, F5 and F6. Provision the schema separately.
 
 Open the project root containing `src` and this README.
 
@@ -305,8 +307,8 @@ For action `4`, enter a `client_id` that exists in the provisioned `logicore` da
 | Location | Responsibility |
 | --- | --- |
 | `src/app/Main.java` | Demo data, console input, service calls and output |
-| `src/app/DesktopMain.java` | F3 in-memory sample setup and Swing launch |
-| `src/app/gui/` | F3 read-only order selection, details and refresh |
+| `src/app/DesktopMain.java` | F3 in-memory sample and F6 shared Swing launches |
+| `src/app/gui/` | F3 sample order and F6 shared sign-in and client lookup |
 | `src/domain/` | Domain classes, registration validation, inventory calculations and audit records |
 | `src/data/` | JDBC connection and read-query code, separate from the domain and console |
 | `lib/` | MySQL Connector/J dependency |
