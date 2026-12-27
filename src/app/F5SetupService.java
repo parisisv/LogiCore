@@ -40,8 +40,8 @@ public final class F5SetupService {
 
     public BigInteger addDemoAccount(AuthService.Session session, String username, String employeeName,
             char[] password, EmployeeRole role) throws SQLException {
-        if (role != EmployeeRole.OFFICE && role != EmployeeRole.WAREHOUSE) {
-            throw new IllegalArgumentException("Choose OFFICE or WAREHOUSE for the demo account.");
+        if (role != EmployeeRole.OFFICE && role != EmployeeRole.WAREHOUSE && role != EmployeeRole.MANAGER) {
+            throw new IllegalArgumentException("Choose OFFICE, WAREHOUSE or MANAGER for the demo account.");
         }
         String login = requiredText(username, "Username", 80);
         String name = requiredText(employeeName, "Employee name", 160);
@@ -67,14 +67,14 @@ public final class F5SetupService {
         });
     }
 
-    private static BigInteger inTransaction(int isolation, SetupWrite write) throws SQLException {
+    static <T> T inTransaction(int isolation, SetupWork<T> work) throws SQLException {
         try (Connection connection = ConnectionFactory.open()) {
             connection.setTransactionIsolation(isolation);
             connection.setAutoCommit(false);
             try {
-                BigInteger id = write.execute(connection);
+                T result = work.execute(connection);
                 connection.commit();
-                return id;
+                return result;
             } catch (SQLException | RuntimeException exception) {
                 try {
                     connection.rollback();
@@ -98,7 +98,7 @@ public final class F5SetupService {
     }
 
     @FunctionalInterface
-    private interface SetupWrite {
-        BigInteger execute(Connection connection) throws SQLException;
+    interface SetupWork<T> {
+        T execute(Connection connection) throws SQLException;
     }
 }

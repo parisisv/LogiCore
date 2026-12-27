@@ -2,7 +2,7 @@
 
 LogiCore is an academic warehouse and logistics information system developed for the winter-semester capstone of the MSc in Enterprise Software Development at the University of Macedonia.
 
-**Current milestone — I1 registration, F3 read-only Swing sample-order review, F4 in-memory preparation start, F5 shared-account and audited setup, and F6 authenticated shared desktop lookup are confirmed.** F2's standalone live lookup remains unverified.
+**Current milestone — I1 registration, F3 read-only Swing sample-order review, F4 in-memory preparation start, F5 shared-account and audited setup, F6 authenticated shared desktop lookup, and I3 R1 live reference-data verification are confirmed.** F2's standalone live lookup remains unverified.
 
 ## Business problem
 
@@ -25,7 +25,7 @@ The MVP backlog covers client requests and operational orders, inbound receipts,
 | Current interfaces | Console input through `Scanner`; F3 read-only Swing sample-order view |
 | Preparation demo | F4 console start for an unheld registered order; shared database reservations remain future work |
 | Desktop scope | F3 sample review only; login and shared database reads remain future work |
-| Current storage | Order workflows use in-memory Java objects. F2 reads MySQL clients. F5 uses MySQL for demo accounts, client setup and audit entries. |
+| Current storage | Order workflows use in-memory Java objects. F2 reads MySQL clients. F5 and R1 use MySQL for demo accounts, reference data and audit entries. Receiving and persisted registration remain I3 work. |
 | Database access | MySQL through JDBC and `PreparedStatement` |
 | Database modelling | MySQL Workbench, ER diagram and SQL DDL |
 | Version control | Git and GitHub |
@@ -55,7 +55,9 @@ Stock is calculated separately for each client and SKU using seeded inbound move
 
 The order console (`app.Main`) uses predefined employees, clients, recipients, addresses, SKUs and stock. Its in-memory records disappear when the application exits, and generated order IDs restart with a fresh process.
 
-F5 uses a separate console entry point, `app.F5DemoMain`. A local operator can provision the first Admin and its audit event together in an empty employee table. Active employees can sign in. An Admin can provision demo Office and Warehouse accounts, and an Office employee can create a demo client. Each setup write shares a transaction with its audit entry. The first-Admin event uses the newly generated Admin ID as actor and target. Database-backed registration and preparation reservations, full account management, the Manager audit view and authenticated Swing access remain future work.
+F5 uses a separate console entry point, `app.F5DemoMain`. A local operator can provision the first Admin and its audit event together in an empty employee table. Active employees can sign in. An Admin can provision demo Office, Warehouse and Manager accounts, and an Office employee can create a demo client. Each setup write shares a transaction with its audit entry. The first-Admin event uses the newly generated Admin ID as actor and target.
+
+I3 R1 adds [linked reference data](#demonstrate-r1-reference-data) to this console. Its live disposable-MySQL walkthrough was confirmed on 27 December 2026. Office chooses a client and sees linked partners, address choices, the catalogue with owner-specific balances, and fleet records. R2 and R3 will use the shared queries and inventory keys for receiving and persisted registration. See [roadmap evidence E05](docs/decisions.md#evidence--demonstrations-and-remaining-gaps) for R1’s scope boundary and remaining criteria.
 
 The F1 trace does not yet subtract in-preparation commitments from on-hand stock, compare database-style references, use MySQL-generated keys, authenticate accounts or write shared audit records.
 
@@ -66,7 +68,7 @@ The F1 trace does not yet subtract in-preparation commitments from on-hand stock
 - A JDK 17 installation with `java` and `javac` available on `PATH`.
 - For editor-based execution, VS Code with the Extension Pack for Java.
 - MySQL Connector/J in `lib/` for the F2 client lookup, F5 setup demo and F6 shared desktop.
-- A provisioned disposable MySQL `logicore` schema and local connection settings for F2, F5 and F6. Provision the schema separately.
+- A provisioned disposable MySQL `logicore` schema and local connection settings for F2, F5, F6 and R1. Provision the schema separately.
 
 Open the project root containing `src` and this README.
 
@@ -272,6 +274,88 @@ WHERE client_name IN ('F5 Allowed Client', 'F5 Denied Client', 'F5 Rolled Back C
 SELECT audit_id, actor_id, action_code, entity_type, entity_key, target_employee_id
 FROM logicore.audit_log ORDER BY audit_id;
 ```
+
+### Demonstrate R1 reference data
+
+Use the disposable F5 schema with its core views, Connector/J in `lib/`, and the F5 Admin, Office and Warehouse accounts. For a fresh setup, follow [F5](#demonstrate-f5-sign-in-and-audited-setup) through bootstrap and account provisioning. Use the regular setup login. Replace `logicore` with your disposable schema name throughout. These steps assume unused demo names and codes and no concurrent demo writes.
+
+In the Workbench administrator connection, add these permissions to the existing F5 grants. The key operation uses a no-change update on a duplicate pair.
+
+```sql
+GRANT SELECT, INSERT ON logicore.supplier TO 'logicore_f5'@'localhost';
+GRANT SELECT, INSERT ON logicore.recipient TO 'logicore_f5'@'localhost';
+GRANT SELECT, INSERT ON logicore.client_supplier TO 'logicore_f5'@'localhost';
+GRANT SELECT, INSERT ON logicore.client_recipient TO 'logicore_f5'@'localhost';
+GRANT SELECT, INSERT ON logicore.recipient_address TO 'logicore_f5'@'localhost';
+GRANT SELECT, INSERT ON logicore.warehouse_zone TO 'logicore_f5'@'localhost';
+GRANT SELECT, INSERT ON logicore.sku TO 'logicore_f5'@'localhost';
+GRANT SELECT, INSERT ON logicore.vehicle TO 'logicore_f5'@'localhost';
+GRANT SELECT ON logicore.v_sku_rate TO 'logicore_f5'@'localhost';
+GRANT SELECT ON logicore.v_inventory_balance TO 'logicore_f5'@'localhost';
+GRANT SELECT, INSERT, UPDATE (sku_id) ON logicore.inventory_key TO 'logicore_f5'@'localhost';
+```
+
+In the interactive PowerShell terminal with the [F5 JDBC settings](#connect-java-and-bootstrap-the-first-admin), compile from the project root.
+
+```powershell
+$sources = (Get-ChildItem src -Recurse -Filter *.java).FullName
+javac --release 17 -d out/r1 $sources
+if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
+java -cp "out/r1;lib/*" app.F5DemoMain add-demo-account
+```
+
+Sign in as `f5-admin`, then enter `r1-manager`, `Demo Manager`, `MANAGER` and a private employee password. Expect one generated ID and one `CREATE_DEMO_ACCOUNT` event with the Admin actor and that target ID. Reuse an existing Manager if already provisioned.
+
+#### 1. Check permissions, setup and retries
+
+Run each command separately. Each opens a fresh employee sign-in prompt.
+
+```powershell
+java -cp "out/r1;lib/*" app.F5DemoMain seed-partners
+java -cp "out/r1;lib/*" app.F5DemoMain seed-catalogue
+```
+
+- First try `seed-partners` as `f5-warehouse` and `seed-catalogue` as `f5-office`. Expect an Office or Manager requirement respectively and no changes.
+- Before creating Alpha, optionally repeat `seed-partners` as `f5-office` using the restricted `logicore_f5_rollback` MySQL login from the F5 audit-failure walkthrough. It can insert Alpha but cannot write the first audit event. Expect `Audit write failed. The business change was rolled back.` Verify Alpha is absent and the audit count is unchanged. Restore the regular F5 JDBC settings before continuing.
+- Run `seed-partners` as `f5-office`. Record Alpha and Beta's generated client IDs. Both start as STANDARD. Expect 14 audit rows for two clients, two suppliers, two recipients, five links and three addresses.
+- Run `seed-catalogue` as `r1-manager`. Record the generated zone, SKU and vehicle IDs. Expect three audit rows, including the STANDARD rate in the SKU creation event.
+- Repeat each successful command with the same role. Expect a name or code collision and no extra data or audit rows. Each command commits independently. A collision or failed audit write rolls back that command's entire transaction.
+
+Use the operator connection to compare these results before and after the commands.
+
+```sql
+SELECT COUNT(*) AS events FROM logicore.audit_log;
+SELECT audit_id, actor_id, action_code, entity_type, entity_key, target_employee_id, details
+FROM logicore.audit_log ORDER BY audit_id DESC LIMIT 18;
+SELECT client_id, client_name, pricing_tier FROM logicore.client ORDER BY client_id;
+SELECT sku_id, sku_code, standard_rate_eur, premium_rate_eur FROM logicore.v_sku_rate;
+```
+
+#### 2. Compare the two clients
+
+```powershell
+java -cp "out/r1;lib/*" app.F5DemoMain show-references
+```
+
+Sign in as `f5-office` and enter Alpha's numeric ID from the printed list. Repeat for Beta. Alpha sees North Supply, Central Retail and North Distribution. Beta sees South Supply and Central Retail. Both see the same Central Retail ID and its East and West branch addresses. Only Alpha sees the North dock.
+
+Verify both owners see KB-01, Keyboard Black, 10 keyboards per carton, home zone Z01 Electronics, STANDARD EUR 5.55 and PREMIUM EUR 5.00. With no receipts or commitments the three balances are zero for each owner. T01 is a truck with 20 positions and a 1,000 kg payload.
+
+#### 3. Check inventory key creation and rollback
+
+Run the following operator queries before and after the console check.
+
+```sql
+SELECT client_id, sku_id FROM logicore.inventory_key;
+SELECT client_id, sku_id, on_hand_cartons, committed_cartons, available_cartons
+FROM logicore.v_inventory_balance ORDER BY client_id, sku_id;
+```
+
+```powershell
+java -cp "out/r1;lib/*" app.F5DemoMain check-key
+```
+
+Sign in as `f5-office`, then enter Alpha's numeric client ID and the numeric SKU ID for KB-01. The command calls `ensureInventoryKey` twice on one connection, checks that the unique pair exists and rolls back. Expect one key during the check and identical rows, balances and audit counts before and after. The production handoff is for R2/R3 to call this helper inside their own transactions, before inserting expectation or request lines. They own the commit and the business audit.
 
 ### Try the registration workflow
 

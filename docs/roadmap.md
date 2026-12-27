@@ -1,7 +1,7 @@
 # LogiCore development roadmap
 
 **Planning baseline · 13 December 2026 · Revision 2**  
-**Last demonstrated** — I1 in-memory registration, F3 Swing sample-order selection/refresh/empty state, F4 in-memory preparation start, and F5 shared-account and audited setup writes against disposable MySQL. **Current F1 evidence** — in-memory order lookup and Registered/In Preparation worklist trace. **Current F2 slice** — read-only JDBC client lookup; live lookup remains unverified. **Next proposed** — F6 shared access integration. **Minimum submission** — I1–I6, including US-28.
+**Last demonstrated** — I1 in-memory registration, F3 Swing sample-order selection/refresh/empty state, F4 in-memory preparation start, F5 shared-account and audited setup writes against disposable MySQL, and I3 R1 shared reference-data reads and setup against the disposable schema. **Current F1 evidence** — in-memory order lookup and Registered/In Preparation worklist trace. **Current F2 slice** — read-only JDBC client lookup; its standalone live demonstration remains unverified. **Next** — continue I3 with R2 receiving and R3 persisted registration. **Minimum submission** — I1–I6, including US-28.
 
 LogiCore needs one reliable answer to “What happened to this client’s order?” The first submission should let an Office employee register demand, Warehouse prepare it, Dispatch put it on a vehicle, and Office confirm delivery. When stock is short, Office can record the client’s authorization, ship the available portion and keep the outstanding demand visible until a later receipt and departure. A Manager should be able to trace the result after the application restarts. Every proposed cut below preserves that chain.
 
@@ -9,7 +9,7 @@ LogiCore needs one reliable answer to “What happened to this client’s order?
 
 ## How to use this plan
 
-The agreed approach uses three cumulative delivery targets, hybrid development and short manual demonstrations. **US-28 is required for Minimum.** The proposed sequence places the split in I4, integrates it with shipping in I5 and demonstrates later fulfilment in I6. Detailed task allocations, dates and method names remain planning recommendations. I1 has complete registration demonstration evidence. The F1 slice has in-memory lookup/worklist evidence only; MySQL persistence, preparation reservations, authentication and audited shared writes remain unverified work.
+The agreed approach uses three cumulative delivery targets, hybrid development and short manual demonstrations. **US-28 is required for Minimum.** The proposed sequence places the split in I4, integrates it with shipping in I5 and demonstrates later fulfilment in I6. Detailed task allocations, dates and method names remain planning recommendations. I1 has complete registration demonstration evidence. The F1 slice has in-memory lookup/worklist evidence only. Shared reference data and F5 setup use MySQL, while persisted receiving and order registration remain I3 work.
 
 | Question | Authority |
 |---|---|
@@ -168,6 +168,8 @@ Office records an expectation, Warehouse confirms it and Office sees the balance
 | **R5** · GUI + SQL | F6 R2 | US-26, US-27 | Build two role-specific actions on `ReceivingPanel`. Display expected lines, home zones, accepted counts and supplier reference. Refresh `StockPanel` from `v_inventory_balance` and `v_stock_movement`. | Warehouse sees the expectation after refresh. Only the full confirmation changes the owning client's stock. |
 
 Demonstrate the two paths together. Receive eight for Alpha, register four and still see eight available after reopening the order. The shared desktop now uses database rows throughout.
+
+**R1 handoff record.** The SQL/Java reference-data slice is implemented and its live disposable-MySQL walkthrough was confirmed on 27 December 2026. It covers Office partner and address lookups, Manager catalogue and fleet setup, tier and rate reads, zero balances for pairs without receipts, role rejection and audited writes. See [E05](decisions.md#evidence--demonstrations-and-remaining-gaps) and the [R1 walkthrough](../README.md#demonstrate-r1-reference-data). This does not complete US-04, US-14, US-25 or US-31. Partner/catalogue maintenance, shipment behavior, existing PREMIUM-client reads, protection of referenced history and integration of inventory-key creation into receipt/request transactions remain open criteria for later work. R2 must demonstrate nonzero stock for one owner while the other owner’s balance stays unchanged. R4/R5 GUI integration remains pending.
 
 ### I4 · Reserve, split a short request and prepare each portion
 

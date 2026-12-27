@@ -55,20 +55,24 @@ public final class ClientRepository {
                     return null;
                 }
 
-                BigInteger id = resultSet.getBigDecimal("client_id").toBigIntegerExact();
-                String name = resultSet.getString("client_name");
-                String tierCode = resultSet.getString("pricing_tier");
-                if (tierCode == null) {
-                    throw new SQLException("The client row is missing its pricing tier.");
-                }
-                ClientTier tier;
-                try {
-                    tier = ClientTier.valueOf(tierCode);
-                } catch (IllegalArgumentException exception) {
-                    throw new SQLException("The client row contains an unsupported pricing tier.", exception);
-                }
-                return new ClientSummary(id, name, tier);
+                return readSummary(resultSet);
             }
         }
+    }
+
+    static ClientSummary readSummary(ResultSet row) throws SQLException {
+        BigInteger id = row.getBigDecimal("client_id").toBigIntegerExact();
+        String name = row.getString("client_name");
+        String tierCode = row.getString("pricing_tier");
+        if (tierCode == null) {
+            throw new SQLException("The client row is missing its pricing tier.");
+        }
+        ClientTier tier;
+        try {
+            tier = ClientTier.valueOf(tierCode);
+        } catch (IllegalArgumentException exception) {
+            throw new SQLException("The client row contains an unsupported pricing tier.", exception);
+        }
+        return new ClientSummary(id, name, tier);
     }
 }
