@@ -1,7 +1,7 @@
 # LogiCore development roadmap
 
 **Planning baseline · 13 December 2026 · Revision 2**  
-**Last demonstrated** — I1 in-memory registration, F3 Swing sample-order selection/refresh/empty state, and F4 in-memory preparation start. **Current F1 evidence** — in-memory order lookup and Registered/In Preparation worklist trace. **Current F2 slice** — read-only JDBC client lookup; schema provisioning and shared writes remain unverified. **Next proposed** — F5/F6 shared access integration. **Minimum submission** — I1–I6, including US-28.
+**Last demonstrated** — I1 in-memory registration, F3 Swing sample-order selection/refresh/empty state, F4 in-memory preparation start, and F5 shared-account and audited setup writes against disposable MySQL. **Current F1 evidence** — in-memory order lookup and Registered/In Preparation worklist trace. **Current F2 slice** — read-only JDBC client lookup; live lookup remains unverified. **Next proposed** — F6 shared access integration. **Minimum submission** — I1–I6, including US-28.
 
 LogiCore needs one reliable answer to “What happened to this client’s order?” The first submission should let an Office employee register demand, Warehouse prepare it, Dispatch put it on a vehicle, and Office confirm delivery. When stock is short, Office can record the client’s authorization, ship the available portion and keep the outstanding demand visible until a later receipt and departure. A Manager should be able to trace the result after the application restarts. Every proposed cut below preserves that chain.
 

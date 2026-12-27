@@ -8,10 +8,25 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 
 public final class ClientRepository {
     private static final String FIND_BY_ID_SQL =
             "SELECT client_id, client_name, pricing_tier FROM client WHERE client_id = ?";
+
+    public BigInteger insertDemoClient(Connection connection, String clientName) throws SQLException {
+        String sql = "INSERT INTO client (client_name) VALUES (?)";
+        try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            statement.setString(1, clientName);
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (!keys.next()) {
+                    throw new SQLException("Client insert did not return an ID.");
+                }
+                return keys.getBigDecimal(1).toBigIntegerExact();
+            }
+        }
+    }
 
     public ClientSummary findById(BigInteger clientId) throws SQLException {
         if (clientId == null || clientId.signum() <= 0) {
