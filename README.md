@@ -146,7 +146,7 @@ Run this by itself in the administrator connection:
 CREATE USER 'logicore_f5'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
 ```
 
-Workbench returns the generated password. Save it locally in a password manager. It is the MySQL password for `logicore_f5`, not the password you will later choose for the LogiCore Admin.
+Workbench returns the generated password. Save it locally in a password manager or notepad or piece of paper. It is the MySQL password for `logicore_f5`, not the password you will later choose for the LogiCore Admin.
 
 Run the grants next, changing `logicore` to `logicore_f5_demo` if you chose that schema:
 
@@ -159,10 +159,9 @@ SHOW GRANTS FOR 'logicore_f5'@'localhost';
 
 Confirm the three table grants appear. Use the administrator connection for result inspection because the application login has insert permission for audit events, not read permission. If the MySQL login already exists, inspect its grants before reuse. Choose a new local login name if you do not know its password. [MySQL account creation](https://dev.mysql.com/doc/refman/8.0/en/create-user.html) · [SHOW GRANTS](https://dev.mysql.com/doc/refman/8.0/en/show-grants.html)
 
-```sql
-```
+#### Connect Java and bootstrap the first Admin
 
-Compile and configure the setup login. Java prompts for employee passwords without echoing them. Supply those passwords interactively and keep them local.
+In VS Code, open a PowerShell terminal at the repository root. Compile the Java sources and set the JDBC environment values in that same terminal. Replace the schema in the URL with `logicore_f5_demo` if you created the alternate schema. When `Get-Credential` opens, enter the generated MySQL password for `logicore_f5` and confirm. Do not enter the future LogiCore employee password in this Windows prompt.
 
 ```powershell
 $sources = (Get-ChildItem src -Recurse -Filter *.java).FullName
@@ -174,6 +173,29 @@ $f5Credential = Get-Credential -UserName $env:LOGICORE_DB_USER -Message 'Enter t
 $env:LOGICORE_DB_PASSWORD = $f5Credential.GetNetworkCredential().Password
 Remove-Variable f5Credential
 ```
+
+These settings are inherited by Java processes started from this terminal. Keep the terminal open while completing the walkthrough. To check the non-secret settings, run `$env:LOGICORE_DB_USER` and `$env:LOGICORE_DB_URL`. Do not print `$env:LOGICORE_DB_PASSWORD`.
+
+Run the bootstrap command:
+
+```powershell
+java -cp "out/f5;lib/*" app.F5DemoMain bootstrap
+```
+
+At the prompts, enter `f5-admin` as the username, `Demo Admin` as the employee name, and choose a LogiCore employee password. The password prompt does not echo the password. A successful command prints the generated employee ID. Bootstrap works only while `employee_account` is empty. The Admin row and its `BOOTSTRAP_ADMIN` audit entry are saved together.
+
+#### Verify the initial setup
+
+In the MySQL Workbench administrator connection, run the queries below, replacing `logicore` with `logicore_f5_demo` if applicable. Confirm one Admin account exists and that the `BOOTSTRAP_ADMIN` event has the same employee ID as actor and target. The schema and table counts should show the initial Admin and its audit event.
+
+```sql
+SELECT employee_id, username, role_code, is_active
+FROM logicore.employee_account;
+SELECT audit_id, actor_id, action_code, entity_type, entity_key, target_employee_id, occurred_at, details
+FROM logicore.audit_log ORDER BY audit_id;
+```
+
+After this check, continue with the sign-in and demo-account steps below. Java prompts for employee passwords privately. Use the LogiCore employee password for `f5-admin` when the application asks you to sign in.
 
 1. **Bootstrap and sign in.** Run `java -cp "out/f5;lib/*" app.F5DemoMain bootstrap`. Enter username `f5-admin`, name `Demo Admin`, and a local employee password. Verify the console prints a generated ID. As the database operator, confirm one Admin row and one `BOOTSTRAP_ADMIN` event with that ID as actor and target. Run `java -cp "out/f5;lib/*" app.F5DemoMain add-demo-account` twice, signing in as `f5-admin` each time. Create `f5-office` / `Demo Office` / `OFFICE` and `f5-warehouse` / `Demo Warehouse` / `WAREHOUSE`, each with a local employee password. Run `java -cp "out/f5;lib/*" app.F5DemoMain sign-in` and confirm sign-in as `f5-office` displays `OFFICE`. Repeat with an incorrect password and expect `Sign-in denied.`
 2. **Allow and deny the same write.** Run `java -cp "out/f5;lib/*" app.F5DemoMain add-demo-client`. Sign in as `f5-office` and enter `F5 Allowed Client`. Verify a generated client ID and one `CREATE_DEMO_CLIENT` event with the Office employee ID and that client ID in `entity_key`. Repeat as `f5-warehouse` with `F5 Denied Client`. Expect the Office requirement message, no denied client row, and an unchanged audit count.
