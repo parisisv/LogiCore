@@ -2,7 +2,7 @@
 
 LogiCore is an academic warehouse and logistics information system developed for the winter-semester capstone of the MSc in Enterprise Software Development at the University of Macedonia.
 
-**Current milestone — I1 registration and the F3 read-only Swing sample-order demonstration are demonstrated.** F1 order tracing and the F2 read-only JDBC client query are implemented, while the F2 real-schema demonstration remains unverified. Console and desktop sample business data remain in memory.
+**Current milestone — I1 registration, F3 read-only Swing sample-order review, F4 in-memory preparation start, F5 shared-account and audited setup, and F6 authenticated shared desktop lookup are confirmed.** F2's standalone live lookup remains unverified.
 
 ## Business problem
 
@@ -23,8 +23,9 @@ The MVP backlog covers client requests and operational orders, inbound receipts,
 | Language | Java 17, with OpenJDK 17.0.21.1 as the team's reference environment |
 | Development environment | Visual Studio Code with Java language and debugging support |
 | Current interfaces | Console input through `Scanner`; F3 read-only Swing sample-order view |
+| Preparation demo | F4 console start for an unheld registered order; shared database reservations remain future work |
 | Desktop scope | F3 sample review only; login and shared database reads remain future work |
-| Current storage | I1 business data uses in-memory Java objects; F2 adds a read-only MySQL client query |
+| Current storage | Order workflows use in-memory Java objects. F2 reads MySQL clients. F5 uses MySQL for demo accounts, client setup and audit entries. |
 | Database access | MySQL through JDBC and `PreparedStatement` |
 | Database modelling | MySQL Workbench, ER diagram and SQL DDL |
 | Version control | Git and GitHub |
@@ -46,11 +47,15 @@ The F1 trace can also find a registered order by its I1 display ID and print its
 
 F3 provides a separate Swing entry point, `app.DesktopMain`, with a selectable, labelled sample order, read-only details and explicit refresh. The demonstrated sample shows its operational ID, owner, client reference, recipient, saved delivery address and status. Refreshing twice retained the single row and its details. Launching with `--empty-demo` displayed `No orders available`. The view calls the existing in-memory, role-checked order lookup. It does not provide sign-in, shared persistence, searching or filters.
 
+F6 adds shared desktop access through `app.DesktopMain` --shared. Employees sign in with active individual MySQL accounts. Office employees can look up a client by database ID and see its name and pricing tier. Other roles see that the lookup is restricted to Office. Sign-in and lookup run off Swing's event dispatch thread. The lookup service rechecks the active Office role on the same connection used for the read. The shared window does not load the F3 sample order. The live Swing sign-in, lookup, empty result and role denial were manually demonstrated.
+
+F4 adds console action `5` for an active Warehouse employee to start an unheld `REGISTERED` order. The service rechecks every line against the owning client's available balance before changing status. A successful start derives commitments from all in-preparation lines and adds one in-memory audit entry. A repeat or any short line leaves the order and audit log unchanged. The demo showed four of Alpha's eight cartons committed, leaving four available. A separately stocked Beta order reserved from Beta's balance. This is a sequential, in-memory rehearsal, not shared or concurrent reservation.
+
 Stock is calculated separately for each client and SKU using seeded inbound movements. A shortage does not prevent registration of the full request. Registration reserves zero cartons and does not reduce on-hand stock.
 
-The console uses predefined employees, clients, recipients, addresses, SKUs and stock. It does not provide login or master-data maintenance. All records disappear when the application exits, and generated order IDs restart with a fresh process.
+The order console (`app.Main`) uses predefined employees, clients, recipients, addresses, SKUs and stock. Its in-memory records disappear when the application exits, and generated order IDs restart with a fresh process.
 
-F2 provides a read-only client query, but a successful read against the intended schema remains unverified. Database-backed registration, preparation reservations, linked backorders, operational inbound receiving, shipments, billing, reporting, authenticated GUI access and durable audit remain future work. The existing employee role check and registration audit records do not constitute complete application-wide authorization or auditing.
+F5 uses a separate console entry point, `app.F5DemoMain`. A local operator can provision the first Admin and its audit event together in an empty employee table. Active employees can sign in. An Admin can provision demo Office and Warehouse accounts, and an Office employee can create a demo client. Each setup write shares a transaction with its audit entry. The first-Admin event uses the newly generated Admin ID as actor and target. Database-backed registration and preparation reservations, full account management, the Manager audit view and authenticated Swing access remain future work.
 
 The F1 trace does not yet subtract in-preparation commitments from on-hand stock, compare database-style references, use MySQL-generated keys, authenticate accounts or write shared audit records.
 
@@ -60,8 +65,8 @@ The F1 trace does not yet subtract in-preparation commitments from on-hand stock
 
 - A JDK 17 installation with `java` and `javac` available on `PATH`.
 - For editor-based execution, VS Code with the Extension Pack for Java.
-- MySQL Connector/J in `lib/` for the optional F2 client lookup.
-- A provisioned MySQL `logicore` schema and local connection settings to demonstrate the F2 query. This project does not execute the schema script automatically.
+- MySQL Connector/J in `lib/` for the F2 client lookup, F5 setup demo and F6 shared desktop.
+- A provisioned disposable MySQL `logicore` schema and local connection settings for F2, F5 and F6. Provision the schema separately.
 
 Open the project root containing `src` and this README.
 
@@ -95,9 +100,182 @@ The F2 console action is a read-only connection demonstration, not an authentica
 
 Keep actual values outside source files, Git and shared setup documentation. Do not embed credentials in the JDBC URL. Missing settings or a connection/query error are reported by the console. The application does not create or modify the schema.
 
+### Demonstrate F5 sign-in and audited setup
+
+Use MySQL Workbench to prepare a disposable schema and its setup login, then use an interactive PowerShell terminal to run the F5 demo. Keep these three accounts distinct.
+
+| Account | Where it is used |
+|---|---|
+| Local MySQL administrator, often `root` | Workbench schema setup, MySQL logins and result inspection |
+| `logicore_f5` | Java's local JDBC connection settings |
+| `f5-admin` | LogiCore employee account created during bootstrap |
+
+#### Connect to MySQL Workbench
+
+1. Open MySQL Workbench. A MySQL Server must be running as well as Workbench. Use MySQL 8.0.22 or later for the grants below.
+2. On the Workbench home screen, choose **+** beside **MySQL Connections**. If you already have a local administrator connection, open it.
+3. For a new connection, enter a name such as `Local MySQL Admin`, choose **Standard (TCP/IP)**, use hostname `localhost`, port `3306` or your configured port, and your MySQL administrator username. Leave **Default Schema** empty.
+4. Choose **Test Connection**, enter the administrator password from MySQL setup, then save and open the connection.
+5. In a query tab, run:
+
+```sql
+SELECT VERSION() AS mysql_version, @@port AS mysql_port, CURRENT_USER() AS connected_as;
+SHOW DATABASES LIKE 'logicore';
+```
+
+Confirm the server version and port. A fresh setup should return no row for `logicore`. If it already exists and contains data you need, use a separate schema name as described below. [Workbench connection setup](https://dev.mysql.com/doc/workbench/en/wb-manage-server-connections.html)
+
+#### Create the disposable schema
+
+1. In Workbench, choose **File → Open SQL Script** and open `database/LogiCore_Schema.sql` from this repository.
+2. The script creates and uses the `logicore` schema. If that schema already exists, first check that `SHOW DATABASES LIKE 'logicore_f5_demo';` returns no rows. In the Workbench editor only, change the name in the first `CREATE DATABASE` and `USE` statements to `logicore_f5_demo`. Do not save this alternate name into the repository file. Use `logicore_f5_demo` in the later GRANT and JDBC URL examples.
+3. Select from the first line through the line above `-- Optional Epic I`. Click the toolbar action that executes the selected portion. This provisions the core F5 tables and leaves optional Epic I out.
+4. Check **Action Output** for errors. Then run the following in a new query tab, replacing the schema name if you used the alternate one:
+
+```sql
+SHOW TABLES FROM logicore;
+SELECT COUNT(*) AS employee_count FROM logicore.employee_account;
+SELECT COUNT(*) AS audit_count FROM logicore.audit_log;
+```
+
+Confirm that `employee_account`, `audit_log`, and `client` exist, and that both counts are zero. Bootstrap requires an empty employee table. [Workbench SQL toolbar](https://dev.mysql.com/doc/workbench/en/wb-sql-editor-toolbar.html)
+
+#### Create the MySQL setup login
+
+Run this by itself in the administrator connection:
+
+```sql
+CREATE USER 'logicore_f5'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+```
+
+Workbench returns the generated password. Save it locally in a password manager or notepad or piece of paper. It is the MySQL password for `logicore_f5`, not the password you will later choose for the LogiCore Admin.
+
+Run the grants next, changing `logicore` to `logicore_f5_demo` if you chose that schema:
+
+```sql
+GRANT SELECT, INSERT ON logicore.employee_account TO 'logicore_f5'@'localhost';
+GRANT SELECT, INSERT ON logicore.client TO 'logicore_f5'@'localhost';
+GRANT INSERT ON logicore.audit_log TO 'logicore_f5'@'localhost';
+SHOW GRANTS FOR 'logicore_f5'@'localhost';
+```
+
+Confirm the three table grants appear. Use the administrator connection for result inspection because the application login has insert permission for audit events, not read permission. If the MySQL login already exists, inspect its grants before reuse. Choose a new local login name if you do not know its password. [MySQL account creation](https://dev.mysql.com/doc/refman/8.0/en/create-user.html) · [SHOW GRANTS](https://dev.mysql.com/doc/refman/8.0/en/show-grants.html)
+
+#### Connect Java and bootstrap the first Admin
+
+In VS Code, open a PowerShell terminal at the repository root. Compile the Java sources and set the JDBC environment values in that same terminal. Replace the schema in the URL with `logicore_f5_demo` if you created the alternate schema. When `Get-Credential` opens, enter the generated MySQL password for `logicore_f5` and confirm. Do not enter the future LogiCore employee password in this Windows prompt.
+
+```powershell
+$sources = (Get-ChildItem src -Recurse -Filter *.java).FullName
+javac --release 17 -d out/f5 $sources
+if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
+$env:LOGICORE_DB_URL = 'jdbc:mysql://localhost:3306/logicore'
+$env:LOGICORE_DB_USER = 'logicore_f5'
+$f5Credential = Get-Credential -UserName $env:LOGICORE_DB_USER -Message 'Enter the local MySQL password'
+$env:LOGICORE_DB_PASSWORD = $f5Credential.GetNetworkCredential().Password
+Remove-Variable f5Credential
+```
+
+These settings are inherited by Java processes started from this terminal. Keep the terminal open while completing the walkthrough. To check the non-secret settings, run `$env:LOGICORE_DB_USER` and `$env:LOGICORE_DB_URL`. Do not print `$env:LOGICORE_DB_PASSWORD`.
+
+Run the bootstrap command:
+
+```powershell
+java -cp "out/f5;lib/*" app.F5DemoMain bootstrap
+```
+
+At the prompts, enter `f5-admin` as the username, `Demo Admin` as the employee name, and choose a LogiCore employee password. The password prompt does not echo the password. A successful command prints the generated employee ID. Bootstrap works only while `employee_account` is empty. The Admin row and its `BOOTSTRAP_ADMIN` audit entry are saved together.
+
+#### Verify the initial setup
+
+In the MySQL Workbench administrator connection, run the queries below, replacing `logicore` with `logicore_f5_demo` if applicable. Confirm one Admin account exists and that the `BOOTSTRAP_ADMIN` event has the same employee ID as actor and target. The schema and table counts should show the initial Admin and its audit event.
+
+```sql
+SELECT employee_id, username, role_code, is_active
+FROM logicore.employee_account;
+SELECT audit_id, actor_id, action_code, entity_type, entity_key, target_employee_id, occurred_at, details
+FROM logicore.audit_log ORDER BY audit_id;
+```
+
+After this check, continue with the sign-in and demo-account steps below. Java prompts for employee passwords privately. Use the LogiCore employee password for `f5-admin` when the application asks you to sign in.
+
+1. **Bootstrap and sign in.** Run `java -cp "out/f5;lib/*" app.F5DemoMain bootstrap`. Enter username `f5-admin`, name `Demo Admin`, and a local employee password. Verify the console prints a generated ID. As the database operator, confirm one Admin row and one `BOOTSTRAP_ADMIN` event with that ID as actor and target. Run `java -cp "out/f5;lib/*" app.F5DemoMain add-demo-account` twice, signing in as `f5-admin` each time. Create `f5-office` / `Demo Office` / `OFFICE` and `f5-warehouse` / `Demo Warehouse` / `WAREHOUSE`, each with a local employee password. Run `java -cp "out/f5;lib/*" app.F5DemoMain sign-in` and confirm sign-in as `f5-office` displays `OFFICE`. Repeat with an incorrect password and expect `Sign-in denied.`
+2. **Allow and deny the same write.** Run `java -cp "out/f5;lib/*" app.F5DemoMain add-demo-client`. Sign in as `f5-office` and enter `F5 Allowed Client`. Verify a generated client ID and one `CREATE_DEMO_CLIENT` event with the Office employee ID and that client ID in `entity_key`. Repeat as `f5-warehouse` with `F5 Denied Client`. Expect the Office requirement message, no denied client row, and an unchanged audit count.
+3. **Force an audit failure.** This uses a second MySQL login for Java. Workbench stays connected as your administrator so you can inspect the database.
+   1. In Workbench, create the restricted login once. Run this statement by itself:
+
+      ```sql
+      CREATE USER 'logicore_f5_rollback'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+      ```
+
+      Save the generated password in your password manager. It is the MySQL password for `logicore_f5_rollback`.
+   2. Grant it permission to read employee accounts and insert client rows. Do not grant it `INSERT` on `audit_log`. Change `logicore` to `logicore_f5_demo` if you chose the alternate schema.
+
+      ```sql
+      GRANT SELECT ON logicore.employee_account TO 'logicore_f5_rollback'@'localhost';
+      GRANT SELECT, INSERT ON logicore.client TO 'logicore_f5_rollback'@'localhost';
+      SHOW GRANTS FOR 'logicore_f5_rollback'@'localhost';
+      ```
+
+      Confirm the results show no `audit_log` grant.
+   3. In the Workbench administrator connection, record the current audit count and check that the rollback test name is unused:
+
+      ```sql
+      SELECT COUNT(*) AS audit_count_before FROM logicore.audit_log;
+      SELECT client_id, client_name FROM logicore.client
+      WHERE client_name = 'F5 Rolled Back Client';
+      ```
+
+      The client query should return zero rows. Write down the audit count.
+   4. In the same VS Code PowerShell terminal used for the earlier F5 demo, switch Java to the restricted MySQL account. Paste and run:
+
+      ```powershell
+      $env:LOGICORE_DB_USER = 'logicore_f5_rollback'
+      $f5RollbackCredential = Get-Credential `
+          -UserName $env:LOGICORE_DB_USER `
+          -Message 'Enter the rollback MySQL login password'
+      $env:LOGICORE_DB_PASSWORD = $f5RollbackCredential.GetNetworkCredential().Password
+      Remove-Variable f5RollbackCredential
+      ```
+
+      In the Windows credential prompt, enter the generated MySQL password for `logicore_f5_rollback`, then click **OK**. These environment values affect Java commands started from this PowerShell terminal. They do not change the Workbench administrator connection.
+   5. From that PowerShell terminal, run:
+
+      ```powershell
+      java -cp "out/f5;lib/*" app.F5DemoMain add-demo-client
+      ```
+
+      Enter `f5-office` as the employee username and the LogiCore employee password you set for `f5-office`. At the client name prompt, enter `F5 Rolled Back Client`. The app should sign in, insert the client within a transaction, then fail when it tries to insert the audit row. It should report `Audit write failed. The business change was rolled back.`
+   6. Return to the Workbench administrator connection and run the two verification queries again. The client query should still return zero rows and the audit count should equal the number you wrote down. This demonstrates that the failed audit insert rolled back the client insert too.
+
+   To switch Java back to the setup MySQL login later, run the following in PowerShell, enter the saved `logicore_f5` MySQL password in the Windows credential prompt, then click **OK**:
+
+   ```powershell
+   $env:LOGICORE_DB_USER = 'logicore_f5'
+   $f5SetupCredential = Get-Credential `
+       -UserName $env:LOGICORE_DB_USER `
+       -Message 'Enter the MySQL setup login password'
+   $env:LOGICORE_DB_PASSWORD = $f5SetupCredential.GetNetworkCredential().Password
+   Remove-Variable f5SetupCredential
+   ```
+
+   Verify the username setting, without displaying the password, by running `$env:LOGICORE_DB_USER`. It should print `logicore_f5`. The next Java command uses the setup login. It still prompts separately for a LogiCore employee username and password.
+
+The F5 walkthrough was manually demonstrated. Bootstrap and account provisioning produced their expected rows and audit events. Office sign-in succeeded, a wrong password was rejected, Office client creation succeeded with an attributed audit event, and the same write was denied for Warehouse without changing rows. With the restricted rollback login, the app reported the audit-write failure and rolled back the client row. The operator verified audit timestamps and details, confirmed failed business insertion left the audit count unchanged, and confirmed audit rows cannot be updated or deleted. Inactive-account sign-in, permission changes during an existing session, non-Admin account creation, and no-change retries remain unverified and are deferred due to time capacity. Repeating the optional manual checks is also deferred.
+
+Use these queries from the operator connection to inspect outcomes before and after each write. The account query deliberately selects only the fields needed for the demo.
+
+```sql
+SELECT employee_id, username, role_code, is_active FROM logicore.employee_account;
+SELECT client_id, client_name FROM logicore.client
+WHERE client_name IN ('F5 Allowed Client', 'F5 Denied Client', 'F5 Rolled Back Client');
+SELECT audit_id, actor_id, action_code, entity_type, entity_key, target_employee_id
+FROM logicore.audit_log ORDER BY audit_id;
+```
+
 ### Try the registration workflow
 
-The console now offers four actions:
+The order console offers five actions:
 
 | Action | Result |
 | --- | --- |
@@ -105,6 +283,7 @@ The console now offers four actions:
 | `2` lookup | Find a registered order by I1 display ID and trace request, owner, SKU and status |
 | `3` worklist | Display Registered/In Preparation in-memory work using the Warehouse employee view |
 | `4` MySQL client lookup | Read a client by its generated database ID, or report that no matching client exists |
+| `5` start preparation | Start an eligible order as the Warehouse demo employee and show its stock balances |
 
 Enter the following values at the console prompts.
 
@@ -128,8 +307,8 @@ For action `4`, enter a `client_id` that exists in the provisioned `logicore` da
 | Location | Responsibility |
 | --- | --- |
 | `src/app/Main.java` | Demo data, console input, service calls and output |
-| `src/app/DesktopMain.java` | F3 in-memory sample setup and Swing launch |
-| `src/app/gui/` | F3 read-only order selection, details and refresh |
+| `src/app/DesktopMain.java` | F3 in-memory sample and F6 shared Swing launches |
+| `src/app/gui/` | F3 sample order and F6 shared sign-in and client lookup |
 | `src/domain/` | Domain classes, registration validation, inventory calculations and audit records |
 | `src/data/` | JDBC connection and read-query code, separate from the domain and console |
 | `lib/` | MySQL Connector/J dependency |

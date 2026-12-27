@@ -20,9 +20,22 @@ public final class Inventory {
         return cartons;
     }
 
-    public int available(Client client, Sku sku) {
-        // I1/F1 keep commitments outside this in-memory rehearsal.
-        // F4 will derive and lock committed cartons from active work.
-        return onHand(client, sku);
+    int committed(Client client, Sku sku, List<OperationalOrder> orders) {
+        int cartons = 0;
+        for (OperationalOrder order : orders) {
+            if (order.getStatus() == OrderStatus.IN_PREPARATION
+                    && order.getRequest().getClient().getId().equals(client.getId())) {
+                for (OrderLine line : order.getLines()) {
+                    if (line.getSku().getCode().equals(sku.getCode())) {
+                        cartons += line.getCartons();
+                    }
+                }
+            }
+        }
+        return cartons;
+    }
+
+    int available(Client client, Sku sku, List<OperationalOrder> orders) {
+        return onHand(client, sku) - committed(client, sku, orders);
     }
 }

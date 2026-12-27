@@ -14,6 +14,7 @@ import domain.OperationalOrder;
 import domain.OrderLine;
 import domain.OrderRegistrationService;
 import domain.OrderStatus;
+import domain.PreparationService;
 import domain.Recipient;
 import domain.RequestLine;
 import domain.Sku;
@@ -55,27 +56,32 @@ public final class Main {
 
         AuditLog auditLog = new AuditLog();
         OrderRegistrationService registration = new OrderRegistrationService(inventory, auditLog);
+        PreparationService preparation = new PreparationService(registration, auditLog);
         ClientRepository clientRepository = new ClientRepository();
+        Employee preparationActor = args.length == 1 && "--office-preparation-demo".equals(args[0])
+                ? office : warehouse;
 
         try (Scanner input = new Scanner(System.in)) {
-            runConsole(input, office, warehouse, inventory, registration, auditLog,
+            runConsole(input, office, warehouse, preparationActor, inventory, registration, preparation, auditLog,
                     clientRepository, List.of(alpha, beta), List.of(north, south), List.of(northDock, southDock),
                     List.of(keyboard, mouse));
         }
     }
 
     private static void runConsole(
-            Scanner input, Employee office, Employee warehouse, Inventory inventory,
-            OrderRegistrationService registration, AuditLog auditLog, ClientRepository clientRepository,
+            Scanner input, Employee office, Employee warehouse, Employee preparationActor, Inventory inventory,
+            OrderRegistrationService registration, PreparationService preparation, AuditLog auditLog,
+            ClientRepository clientRepository,
             List<Client> clients, List<Recipient> recipients, List<Address> addresses, List<Sku> skus) {
-        System.out.println("LogiCore | Increment 1 / F1 trace");
+        System.out.println("LogiCore | I2 preparation demo");
         System.out.println("Clients: C01 Alpha, C02 Beta");
         System.out.println("Recipients: R01 North (C01), R02 South (C02)");
         System.out.println("Addresses: A01 North Dock (R01), A02 South Dock (R02)");
         System.out.println("SKUs: KB-01 Keyboard, MS-01 Mouse");
 
         while (true) {
-            System.out.print("\nAction (1 register, 2 lookup, 3 worklist, 4 MySQL client lookup, blank to exit): ");
+            System.out.print("\nAction (1 register, 2 lookup, 3 worklist, 4 MySQL client lookup, "
+                    + "5 start preparation, blank to exit): ");
             if (!input.hasNextLine()) {
                 return;
             }
@@ -94,14 +100,18 @@ public final class Main {
                     if (order == null) {
                         System.out.println("No order found for " + orderId + ".");
                     } else {
-                        printOrderTrace(inventory, order);
+                        printOrderTrace(inventory, registration, order);
                     }
                 } else if ("3".equals(action)) {
                     printWarehouseWorklist(inventory, registration, warehouse);
                 } else if ("4".equals(action)) {
                     readClientFromDatabase(input, clientRepository);
+                } else if ("5".equals(action)) {
+                    String orderId = readLine(input, "Order ID: ");
+                    OperationalOrder order = preparation.start(preparationActor, orderId);
+                    printOrderTrace(inventory, registration, order);
                 } else {
-                    System.out.println("Choose 1, 2, 3, 4 or blank to exit.");
+                    System.out.println("Choose 1, 2, 3, 4, 5 or blank to exit.");
                 }
             } catch (DateTimeParseException exception) {
                 System.out.println("Registration rejected. Enter the date as YYYY-MM-DD.");
@@ -163,26 +173,30 @@ public final class Main {
         printRegistration(result);
     }
 
-    private static void printOrderTrace(Inventory inventory, OperationalOrder order) {
+    private static void printOrderTrace(
+            Inventory inventory, OrderRegistrationService registration, OperationalOrder order) {
         ClientRequest request = order.getRequest();
+        Client owner = request.getClient();
         System.out.printf("%nOrder %s | Request %s | Owner %s %s | Status %s%n",
                 order.getId(), request.getClientReference(),
-                request.getClient().getId(), request.getClient().getName(), order.getStatus());
+                owner.getId(), owner.getName(), order.getStatus());
         System.out.printf("Recipient %s | Saved delivery address: %s%n",
                 request.getRecipient().getName(), request.getSavedDeliveryAddress());
 
         for (OrderLine line : order.getLines()) {
             Sku sku = line.getSku();
-            int available = inventory.available(request.getClient(), sku);
+            int available = registration.available(owner, sku);
             int shortage = order.getStatus() == OrderStatus.REGISTERED
                     ? Math.max(0, line.getCartons() - available)
                     : 0;
-            int committed = order.getStatus() == OrderStatus.IN_PREPARATION
+            int committedByOrder = order.getStatus() == OrderStatus.IN_PREPARATION
                     ? line.getCartons()
                     : 0;
-            System.out.printf("SKU %s | Zone %s | Requested/cartons %d | Available %d | Shortage %d | Committed %d%n",
+            System.out.printf("SKU %s | Zone %s | Requested/cartons %d | On hand %d | Committed %d"
+                            + " | Available %d | Shortage %d | Committed by this order %d%n",
                     sku.getCode(), sku.getHomeZone(), line.getCartons(),
-                    available, shortage, committed);
+                    inventory.onHand(owner, sku), registration.committed(owner, sku),
+                    available, shortage, committedByOrder);
         }
     }
 
@@ -196,7 +210,7 @@ public final class Main {
 
         System.out.println("\nWarehouse worklist:");
         for (OperationalOrder order : worklist) {
-            printOrderTrace(inventory, order);
+            printOrderTrace(inventory, registration, order);
         }
     }
 

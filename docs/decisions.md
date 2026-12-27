@@ -3,7 +3,7 @@
 **Revision 2 · 13 December 2026**  
 Companion to the [development roadmap](roadmap.md). This register distinguishes explicit decisions, planning recommendations and unresolved questions. The recording date is not a claim that every rule was approved on that day.
 
-**Remaining capacity decision** — confirm the real availability and hand-in date (O06). Start implementation work using the resolved identifier, reference, database setup and refresh decisions below.
+**Remaining capacity decision** — team capacity is extremely limited. Continue pushing work toward the 21 January 2027 deadline.
 
 ## How to read an entry
 
@@ -102,10 +102,15 @@ The suggested lead sub-team or coordinator gathers information and recommends an
 |---|---|---|---|
 | O04 | Which local time zone defines the centre's working date, including daylight-saving changes? | Configure one centre zone, keep UTC event times and save the offset at actual departure. Use Europe/Athens only if confirmed for the centre. | SQL before D1. Java uses the same policy for reporting periods. |
 | O05 | How should a Warehouse employee distinguish an in-progress portion with nothing picked from one requiring return? The schema records returns and readiness, without a separate partial-pick ledger. | Require an explicit Warehouse clearance for started work, recording either no goods picked or actual return with details. Require actual return for ready work. Make the evidence auditable and invalidate it after re-picking. Agree the representation before coding. | Java and Warehouse workflow reviewer before X3. |
-| O06 | What capacity, holiday availability and review slots can each sub-team confirm? Is the provisional hand-in date of 21 January 2027 still valid? | Sum net available hours across Java, SQL and GUI without double-counting shared work. Recalculate after I2 and flag any risk to the complete two-trip example in I6. | Sub-team coordinators at the first planning meeting, then weekly. |
-| O07 | Does the instructor require additional Must criteria, full Admin screens or printable billing reports in the minimum demonstration? | Share the remaining gaps in the [story map](roadmap.md#story-map). Retain US-28 in Minimum under A11. Record any added requirements, dependency changes and capacity implications. | Team and supervisor at the next available review. |
 | O08 | Is a formal optimization method required if the team selects US-30? | Agree a maximum example size and permitted approach. Keep the 80 versus 160 carton-metre example. Leave E3–E4 outside the main dependency chain. | Java and supervisor only if the extension is selected. |
 | O10 | Do all tracked agent and project documents reflect the current repository paths and minimal verification policy? The reviewed working tree contains a local change to AGENTS.md. | Review that diff before publishing it. Reconcile root README and agent links with `docs/requirements/`, `docs/increments/`, `docs/architecture/`, `database/`, `docs/roadmap.md` and `docs/decisions.md`. Verify I1 references to `src/app/Main.java` and `app.Main`. | Documentation owner before onboarding another contributor. No functional dependency. |
+
+## RESOLVED · Decision outcomes
+
+| ID | Outcome | Consequence |
+|---|---|---|
+| O06 | Team capacity is extremely limited. Continue pushing work toward the 21 January 2027 deadline. | Treat 21 January 2027 as the working deadline and plan delivery against available team capacity. |
+| O07 | The instructor requires no additional Must criteria. | No instructor-driven Must scope is added to the minimum demonstration. |
 
 ## SUPERSEDED · Retained history
 
@@ -133,6 +138,8 @@ These records track observed implementation evidence. They do not approve scope 
 |---|---|---|
 | E01 | F3 demonstrated selecting the labelled in-memory order, refreshing twice with one row and unchanged details, and displaying an empty-state message. | US-02 search by ID/reference, client/status/date filters, cross-client reference distinction and split-request history are not demonstrated by F3. US-12 login, role-specific UI and denied-access demonstration remain F5/F6 work. The active Office actor is a fixed demo identity. F3 does not read shared database rows. |
 | E02 | F2 has a parameterized read-only client lookup and documented local connection settings. | A live read against the intended provisioned schema remains unverified. Schema provisioning and repeatable sample-data setup are O03 handoff evidence. No schema script was run as part of the F3 demonstration. |
+| E03 | F4 console demonstration confirmed successful all-lines start, derived commitments, repeat rejection with no extra audit event, short-order rejection without partial commitment, Office denial, Beta stock isolation, and unchanged I1 registration counts. | In-memory sequential behavior only. Hold rejection and inactive Warehouse denial were not demonstrated. No concurrent safety, JDBC persistence, transaction rollback, durable audit, US-27 arbitrary balance lookup, or movement-history filtering is established. W1 supplies database locks and persisted balances; later US-27 UI work supplies selection and movement history. |
+| E04 | F5 disposable MySQL walkthrough confirmed bootstrap and audited demo account provisioning, active sign-in and wrong-password rejection, successful Office client creation, Warehouse denial without data changes, and restricted-login audit failure rolling back the client. Operator inspection confirmed audit timestamps/details, no audit event after failed business insertion, and database rejection of audit update/delete. | US-12 inactive-account sign-in, permission changes during an open session and non-Admin account creation remain unverified and are deferred due to limited time. US-24 no-change retries remain unverified and are deferred. Additional recommended manual checks were skipped due to limited time. Full account management, Manager audit search and complete audit coverage remain later work. |
 
 ## Maintaining the record
 

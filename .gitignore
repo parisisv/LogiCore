@@ -14,3 +14,5 @@ out/
 *.tmp
 Thumbs.db
 .DS_Store
+
+f5_PR_description.md
