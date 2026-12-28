@@ -1,6 +1,6 @@
 # Compiled Java output
 bin/
-out/
+#out/
 *.class
 
 # Local configuration and credentials
